@@ -20,6 +20,7 @@
   <!-- TAB HALAMAN -->
   <div class="role-tab" style="max-width:520px" id="tabAdmin">
     <button type="button" class="aktif" data-tab="akun">👥 Kelola Akun</button>
+    <button type="button" data-tab="tugas">🔗 Penugasan</button>
     <button type="button" data-tab="analisis">📊 Analisis</button>
     <button type="button" data-tab="log">🕘 Aktivitas</button>
   </div>
@@ -50,6 +51,40 @@
           </tr></thead>
           <tbody id="barisAkun"></tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB PENUGASAN ===== -->
+  <section id="tab-tugas" class="panel" style="margin-top:22px">
+    <div class="kaca kartu">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+        <div>
+          <h3 style="margin:0">🔗 Penugasan Pembimbing & Instruktur</h3>
+          <p style="font-size:12px;margin-top:4px">
+            Tentukan siapa pembimbing dan instruktur setiap murid. Hak akses dan riwayat langsung menyesuaikan.
+          </p>
+        </div>
+        <span class="badge-role" id="infoTugas"></span>
+      </div>
+      <div class="tabel-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr>
+            <th>Murid</th><th>Kelas / Jurusan</th><th>Pembimbing</th><th>Instruktur</th>
+          </tr></thead>
+          <tbody id="barisTugas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:20px">
+      <div class="kaca kartu">
+        <h3>🧑‍🏫 Murid Binaan per Pembimbing</h3>
+        <div id="bebanPembimbing"></div>
+      </div>
+      <div class="kaca kartu">
+        <h3>🏢 Murid Pantauan per Instruktur</h3>
+        <div id="bebanInstruktur"></div>
       </div>
     </div>
   </section>
@@ -141,6 +176,10 @@
           <div><label>Tanggal Mulai PKL</label><input type="date" id="f_mulai"></div>
           <div><label>Tanggal Selesai PKL</label><input type="date" id="f_selesai"></div>
         </div>
+        <div class="grid grid-2">
+          <div><label>Pembimbing Murid</label><select id="f_pembimbing"></select></div>
+          <div><label>Instruktur Murid</label><select id="f_instruktur"></select></div>
+        </div>
         <p style="font-size:11px;color:var(--teks-muda);margin-top:10px">
           💡 Kelas <b>12</b> = sedang pelaksanaan PKL (fitur absen penuh).<br>
           Kelas <b>10 & 11</b> = tahap pendaftaran (hanya info tempat + permintaan PKL).
@@ -177,6 +216,7 @@
   </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script>
 /* ============================================================
@@ -191,6 +231,9 @@ if (admin) {
   UI.isiSelect('f_jurusan', OPSI.jurusan, 'RPL');
   UI.isiSelect('f_waliKelas', [{value:'',label:'— Bukan wali kelas —'}, ...OPSI.waliKelas], '');
   UI.isiSelect('f_jurusanWali', OPSI.jurusan, 'RPL');
+  const kosongPem = [{ value: '', label: '— Belum ditugaskan —' }];
+  UI.isiSelect('f_pembimbing', [...kosongPem, ...User.semua('pembimbing').map(u => ({ value: u.id, label: u.nama }))], '');
+  UI.isiSelect('f_instruktur', [...kosongPem, ...User.semua('instruktur').map(u => ({ value: u.id, label: u.nama }))], '');
   document.getElementById('f_mapel').innerHTML = OPSI.mapel.map(m =>
     `<label style="margin:0;font-size:12px;font-weight:600;display:flex;gap:7px;align-items:center">
        <input type="checkbox" class="cb-mapel" value="${Util.aman(m)}" style="width:auto"> ${Util.aman(m)}
@@ -207,12 +250,13 @@ function render() {
     <div class="kaca kartu stat pink"><div class="angka">${s.totalAbsen}</div><div class="label">Total Absen Masuk</div></div>`;
 
   renderAkun();
+  renderTugas();
   renderAnalisis();
   renderLog();
 }
 
 function detailAkun(u) {
-  if (u.role === 'murid') return `${Util.aman(u.kelas || '-')} · ${Util.aman(u.jurusan || '-')}<br><small>${Util.aman(u.tempatPkl || 'Tempat belum diisi')}</small>`;
+  if (u.role === 'murid') return `${Util.aman(u.kelas || '-')} · ${Util.aman(u.jurusan || '-')}<br><small>📘 ${Util.aman(User.cari(u.pembimbingId)?.nama || 'Belum ada pembimbing')} · 🏢 ${Util.aman(User.cari(u.instrukturId)?.nama || 'Belum ada instruktur')}</small>`;
   if (u.role === 'pembimbing') return `Wali ${u.waliKelas || '—'} ${Util.aman(u.jurusanWali || '')}<br><small>${u.mapel?.length || 0} mapel</small>`;
   if (u.role === 'instruktur') return `<small>${Util.aman(u.instansi || '-')}</small>`;
   return '<small>Akses penuh sistem</small>';
@@ -235,6 +279,62 @@ function renderAkun() {
         </div>
       </td>
     </tr>`).join('') : `<tr><td colspan="6">${UI.kosong('📭','Belum ada akun pada filter ini.')}</td></tr>`;
+}
+
+/* ---------- PENUGASAN ---------- */
+function pilihanPenugasan(role, terpilih) {
+  return [{ value: '', label: '— Belum ditugaskan —' },
+    ...User.semua(role).map(u => ({ value: u.id, label: u.nama + ' (' + u.username + ')' }))]
+    .map(o => `<option value="${Util.aman(o.value)}" ${o.value === terpilih ? 'selected' : ''}>${Util.aman(o.label)}</option>`).join('');
+}
+
+function renderTugas() {
+  const murid = User.semua('murid');
+  const sudah = murid.filter(m => m.pembimbingId && m.instrukturId).length;
+  document.getElementById('infoTugas').textContent = `${sudah}/${murid.length} murid telah ditugaskan`;
+
+  document.getElementById('barisTugas').innerHTML = murid.length ? murid.map(m => `
+    <tr>
+      <td><b>${Util.aman(m.nama)}</b><br><small>${Util.aman(m.username)}</small></td>
+      <td>${Util.aman(m.kelas||'-')} · ${Util.aman(m.jurusan||'-')}</td>
+      <td><select onchange="gantiTugas('${m.id}','pembimbing',this.value)">${pilihanPenugasan('pembimbing', m.pembimbingId)}</select></td>
+      <td><select onchange="gantiTugas('${m.id}','instruktur',this.value)">${pilihanPenugasan('instruktur', m.instrukturId)}</select></td>
+    </tr>`).join('') : `<tr><td colspan="4">${UI.kosong('🔗','Belum ada akun murid.')}</td></tr>`;
+
+  const bebanPem = User.semua('pembimbing');
+  document.getElementById('bebanPembimbing').innerHTML = bebanPem.length ? bebanPem.map(p => {
+    const anak = User.muridBinaan(p.id);
+    const a = Analisis.pembimbing(p);
+    return `<div class="kaca kartu" style="padding:14px;margin-bottom:10px;background:rgba(255,255,255,.55)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <b style="font-size:13px">${Util.aman(p.nama)}</b><span class="badge-role">${anak.length} murid</span>
+      </div>
+      <p style="font-size:12px;margin-top:6px">${anak.length ? anak.map(m => Util.aman(m.nama)).join(' · ') : 'Belum ada murid binaan.'}</p>
+      <p style="font-size:11px;margin-top:4px">Absen: ${a.total} · Disetujui: ${a.setuju} · Belum: ${a.belum}</p>
+    </div>`;
+  }).join('') : UI.kosong('🧑‍🏫','Belum ada pembimbing.');
+
+  const bebanIns = User.semua('instruktur');
+  document.getElementById('bebanInstruktur').innerHTML = bebanIns.length ? bebanIns.map(i => {
+    const anak = User.muridPantauan(i.id);
+    const a = Analisis.instruktur(i);
+    return `<div class="kaca kartu" style="padding:14px;margin-bottom:10px;background:rgba(255,255,255,.55)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <b style="font-size:13px">${Util.aman(i.nama)}</b><span class="badge-role">${anak.length} murid</span>
+      </div>
+      <p style="font-size:12px;margin-top:6px">${anak.length ? anak.map(m => Util.aman(m.nama)).join(' · ') : 'Belum ada murid pantauan.'}</p>
+      <p style="font-size:11px;margin-top:4px">Absen: ${a.total} · Disetujui: ${a.setuju} · Belum: ${a.belum}</p>
+    </div>`;
+  }).join('') : UI.kosong('🏢','Belum ada instruktur.');
+}
+
+function gantiTugas(muridId, bagian, value) {
+  const hasil = User.tugaskan(muridId, bagian, value);
+  if (!hasil.ok) { UI.toast(hasil.pesan, false); renderTugas(); return; }
+  UI.toast('Penugasan ' + bagian + ' diperbarui.');
+  renderTugas();
+  renderAkun();
+  renderAnalisis();
 }
 
 function renderAnalisis() {
@@ -273,7 +373,7 @@ function renderAnalisis() {
 
   const pem = User.semua('pembimbing');
   document.getElementById('analisisPembimbing').innerHTML = pem.length ? pem.map(p => {
-    const jumlah = DB.get('absens').filter(a => a.statusPembimbing === 'setuju' && a.statusPembimbing_oleh === p.nama).length;
+    const jumlah = Analisis.pembimbing(p).setuju;
     return `<div class="kaca kartu" style="margin-bottom:10px;padding:14px">
       <b>${Util.aman(p.nama)}</b> <span class="badge-role">${p.waliKelas ? 'Wali ' + p.waliKelas : 'Guru Mapel'}</span>
       <p style="font-size:12px;margin-top:6px">Jurusan: ${Util.aman(p.jurusanWali||'-')} · Mapel: ${Util.aman((p.mapel||[]).join(', ')||'-')}</p>
@@ -283,7 +383,7 @@ function renderAnalisis() {
 
   const ins = User.semua('instruktur');
   document.getElementById('analisisInstruktur').innerHTML = ins.length ? ins.map(p => {
-    const jumlah = DB.get('absens').filter(a => a.statusInstruktur === 'setuju' && a.statusInstruktur_oleh === p.nama).length;
+    const jumlah = Analisis.instruktur(p).setuju;
     return `<div class="kaca kartu" style="margin-bottom:10px;padding:14px">
       <b>${Util.aman(p.nama)}</b><p style="font-size:12px;margin-top:6px">Instansi: ${Util.aman(p.instansi||'-')}</p>
       <p style="font-size:12px;margin-top:4px">Absen disetujui: <b>${jumlah}</b></p>
@@ -324,6 +424,8 @@ function bukaForm(id) {
     document.getElementById('f_tempat').value = u.tempatPkl || '';
     document.getElementById('f_mulai').value = u.mulai || '';
     document.getElementById('f_selesai').value = u.selesai || '';
+    document.getElementById('f_pembimbing').value = u.pembimbingId || '';
+    document.getElementById('f_instruktur').value = u.instrukturId || '';
     document.getElementById('f_waliKelas').value = u.waliKelas || '';
     document.getElementById('f_jurusanWali').value = u.jurusanWali || 'RPL';
     document.getElementById('f_instansi').value = u.instansi || '';
@@ -332,6 +434,8 @@ function bukaForm(id) {
     document.getElementById('f_role').value = 'murid';
     ['f_username','f_password','f_nama','f_tempat','f_mulai','f_selesai','f_instansi'].forEach(x => document.getElementById(x).value = '');
     document.getElementById('f_kelas').value = '12';
+    document.getElementById('f_pembimbing').value = '';
+    document.getElementById('f_instruktur').value = '';
     document.getElementById('f_waliKelas').value = '';
     document.querySelectorAll('.cb-mapel').forEach(cb => cb.checked = false);
   }
@@ -355,7 +459,9 @@ function simpanAkun(e) {
     jurusan: document.getElementById('f_jurusan').value,
     tempatPkl: document.getElementById('f_tempat').value.trim(),
     mulai: document.getElementById('f_mulai').value,
-    selesai: document.getElementById('f_selesai').value
+    selesai: document.getElementById('f_selesai').value,
+    pembimbingId: document.getElementById('f_pembimbing').value || null,
+    instrukturId: document.getElementById('f_instruktur').value || null
   });
   if (role === 'pembimbing') Object.assign(data, {
     waliKelas: document.getElementById('f_waliKelas').value || null,
@@ -396,7 +502,7 @@ async function masukSebagai(id) {
 document.querySelectorAll('#tabAdmin button').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('#tabAdmin button').forEach(b => b.classList.remove('aktif'));
   btn.classList.add('aktif');
-  ['akun','analisis','log'].forEach(t => document.getElementById('tab-' + t).classList.toggle('aktif', t === btn.dataset.tab));
+  ['akun','tugas','analisis','log'].forEach(t => document.getElementById('tab-' + t).classList.toggle('aktif', t === btn.dataset.tab));
 }));
 document.querySelectorAll('#filterRole button').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('#filterRole button').forEach(b => b.classList.remove('aktif'));

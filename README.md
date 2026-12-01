@@ -83,12 +83,17 @@ Ketik manual username & password di halaman masuk. Password bisa diganti lewat m
   - Instruktur → nama instansi
 - **Analisis**: distribusi akun, ringkasan sistem, tabel absen per murid,
   ringkasan pembimbing & instruktur.
+- **🔗 Penugasan** (tab baru): menentukan **pembimbing & instruktur untuk tiap murid**.
+  Bisa diubah dari tabel (dropdown langsung tersimpan), dari form akun murid, atau lewat
+  kartu beban tiap pembimbing/instruktur. Perubahan langsung membatasi hak akses & riwayat.
+  Murid baru otomatis mendapat pembimbing & instruktur pertama bila tidak dipilih (data lama juga dimigrasikan otomatis).
 - **Ganti Akun** 👁 → tombol khusus admin untuk melihat tampilan sebagai akun lain.
   Kembali ke admin via tombol **↩ Kembali ke Admin** di header.
 - **Log aktivitas**: 100 aktivitas terakhir.
 
 ### 🧑‍🏫 Pembimbing (`pembimbing.html`)
-- Profil role tambahan: wali kelas atau guru mapel, jurusan wali, daftar mapel.
+- Profil role tambahan: wali kelas atau guru mapel, jurusan wali, daftar mapel, daftar murid binaan.
+- **Hanya melihat & memproses absen murid yang ditugaskan kepadanya** (dari tab Penugasan admin).
 - **Periksa Absen**: filter Belum / Sedang / Setuju / Tidak Setuju.
 - Tombol **⏳ Periksa** → status jadi *sedang diperiksa*.
 - Tombol **✓ Setuju** / **✗ Tolak** → status final.
@@ -97,14 +102,16 @@ Ketik manual username & password di halaman masuk. Password bisa diganti lewat m
 
 ### 🏢 Instruktur (`instruktur.html`)
 - **Setuju** atau **Tidak Setuju** absen murid.
+- **Hanya melihat & memutuskan absen murid yang ditugaskan kepadanya.**
 - Tidak bisa mengedit data absen (sesuai permintaan).
-- Daftar murid di instansi dengan ringkasan absennya.
+- Daftar murid pantauan dengan ringkasan absennya.
 
 ### 👨‍🎓 Murid (`murid.html`)
 **Kelas 12 (PKL berjalan):**
 - Kirim absen: tanggal, status (hadir/izin/sakit), keterangan, jam masuk, jam pulang,
   lampiran foto/video.
-- 8 indikator status: belum/sedang/setuju/tidak untuk **pembimbing dan instruktur**.
+- 8 indikator status: belum/sedang/setuju/tidak untuk **pembimbing dan instruktur**,
+  lengkap dengan **nama pembimbing & instruktur yang ditugaskan** (mis. Pa Willy).
 - Riwayat absen + tombol **Edit** (hanya jika belum terkunci).
 - Jurnal kegiatan (tambah, edit, hapus).
 - Analisis absen, rekap jurnal, rekap kegiatan.
@@ -142,7 +149,9 @@ Logika ada di `js/core.js` → `Absen.bisaEdit()` dan `Absen.alasanKunci()`.
 | `.kaca` / `.kaca-tebal` | **Liquid glass** (isi kaca, tepian cahaya, sapuan kilau) | Ubah `--kaca-isi`, `--kaca-tepian`, `backdrop-filter` |
 | `.blob` + `@keyframes melayang` | Orba cair melayang di belakang | Ubah ukuran/warna/kecepatan `17s` |
 | `.field-ikon`, `.kartu-masuk`, `.lensa-masuk` | Tampilan halaman masuk | Ubah padding, radius, ukuran lensa |
-| `@keyframes` (`denyut`, `kilau`, `ripple`, `toastMasuk`, `modalMasuk`) | Semua animasi | Ubah durasi/arah animasi |
+| `--spring` di `:root` | Easing **memantul** ala iOS | Ubah `cubic-bezier(.2, 1.35, .35, 1)` |
+| `.kartu` / `.kartu-masuk` | Tilt 3D mengikuti kursor (`--rx`, `--ry`) | Ubah batas `6deg` / `8deg` di `core.js` |
+| `@keyframes` (`denyut`, `kilau`, `ripple`, `toastMasuk`, `modalMasuk`, `munculNaik`) | Semua animasi | Ubah durasi/arah animasi |
 | `.progress > div::after` | Kilau pada progress bar | Ubah durasi `2.6s` |
 | `.toast*` | Notifikasi melayang | Ubah posisi `top/right` |
 | `.btn-*`, `.status`, `tbody tr:hover` | Tombol, badge, efek tabel | Tambah class baru di sini |
@@ -158,6 +167,12 @@ Logika ada di `js/core.js` → `Absen.bisaEdit()` dan `Absen.alasanKunci()`.
 | `DB._seed()` | Akun contoh | Ubah username/password/default data di sini |
 | `Auth` | Login, logout, reset password | Ubah aturan password di `gantiPassword()` |
 | `User` | CRUD akun + ganti akun | Tambah field akun baru di `tambah()` & `edit()` |
+| `User.muridBinaan()` / `muridPantauan()` | Daftar murid per pembimbing/instruktur | Dipakai untuk membatasi hak akses |
+| `User.tugaskan()` | Ubah pembimbing/instruktur murid | Tambah validasi role di sini |
+| `Absen.untukPembimbing()` / `untukInstruktur()` | Filter riwayat sesuai penugasan | Ubah di sini jika aturan hak akses diubah |
+| `Absen._hak()` | Menolak approval dari guru yang bukan penanggung jawab | **Jangan dihapus** — ini pengaman utama |
+| `Analisis.pembimbing()` / `instruktur()` | Ringkasan per akun | Tambah perhitungan baru di sini |
+| `DB._migrasi()` | Menambahkan penugasan ke data lama otomatis | Ubah default di sini |
 | `Absen.bisaEdit()` | Aturan kunci | **Ubah di sini jika aturan jam pulang/kunci diubah** |
 | `Absen.kirim()` | Simpan/edit absen | Tambah field absen baru di objek `baru` |
 | `Absen.periksa()` | Approval + auto-lock | Ubah siapa saja yang boleh mengunci |
@@ -165,7 +180,7 @@ Logika ada di `js/core.js` → `Absen.bisaEdit()` dan `Absen.alasanKunci()`.
 | `UI.statusBadge()` | Warna badge status | Tambah status baru ke objek `peta` |
 | `UI.toast()` | Notifikasi kaca menggantikan `alert()` | Ubah durasi `3800` ms |
 | `UI.konfirmasi()` | Dialog kaca menggantikan `confirm()` | Ubah teks tombol di `innerHTML` |
-| Bagian **ANIMASI & INTERAKSI** (bawah) | Kilau ikut kursor, ripple tombol, angka berjalan | Ubah `pointermove`, `pointerdown`, atau durasi angka `750` |
+| Bagian **ANIMASI & INTERAKSI** (bawah) | Kilau + tilt 3D ikut kursor, ripple tombol, angka berjalan | Ubah `pointermove`, `pointerdown`, atau durasi angka `750` |
 
 ### File halaman (`*.html`)
 - Bagian `<div class="blob">` → efek background (boleh dihapus).

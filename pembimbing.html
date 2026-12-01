@@ -102,6 +102,7 @@
   </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script>
 /* ============================================================
@@ -120,13 +121,15 @@ if (pem) {
       <div class="kaca kartu stat pink"><div class="angka" style="font-size:22px">${Util.aman(pem.jurusanWali||'-')}</div><div class="label">Jurusan Wali</div></div>
       <div class="kaca kartu stat"><div class="angka">${pem.mapel?.length||0}</div><div class="label">Mata Pelajaran</div></div>
     </div>
-    <p style="font-size:13px;margin-top:14px"><b>Mapel / tugas:</b> ${Util.aman((pem.mapel||[]).join(', ')||'Belum diatur admin')}</p>`;
+    <p style="font-size:13px;margin-top:14px"><b>Mapel / tugas:</b> ${Util.aman((pem.mapel||[]).join(', ')||'Belum diatur admin')}</p>
+    <p style="font-size:13px;margin-top:6px"><b>Murid binaan:</b> ${User.muridBinaan(pem.id).length} akun — ${Util.aman(User.muridBinaan(pem.id).map(m=>m.nama).join(', ')||'Belum ada penugasan')}</p>`;
 
   renderPembimbing();
 }
 
 function renderPembimbing() {
-  const semua = DB.get('absens');
+  // Hanya absen milik murid yang dibimbing oleh akun ini
+  const semua = Absen.untukPembimbing(pem);
   const belum = semua.filter(a => a.statusPembimbing === 'belum').length;
   const sedang = semua.filter(a => a.statusPembimbing === 'sedang').length;
   const setuju = semua.filter(a => a.statusPembimbing === 'setuju').length;
@@ -164,7 +167,7 @@ function renderPembimbing() {
   }).join('') : `<tr><td colspan="7">${UI.kosong('✅','Tidak ada absen pada filter ini.')}</td></tr>`;
 
   // Data siswa
-  const siswa = User.semua('murid');
+  const siswa = User.muridBinaan(pem.id);
   document.getElementById('barisSiswa').innerHTML = siswa.length ? siswa.map(u => {
     const jml = Absen.milik(u.id).length;
     return `<tr>
@@ -212,7 +215,10 @@ function ubahFilter(f, tombol) {
 
 function bukaEdit(id) {
   const a = Absen.cari(id);
-  if (!a || a.locked) { UI.toast('Absen terkunci, tidak bisa diedit.', false); return; }
+  if (!a || !Absen.untukPembimbing(pem).some(x => x.id === a.id)) {
+    UI.toast('Absen ini bukan murid binaan Anda.', false); return;
+  }
+  if (a.locked) { UI.toast('Absen terkunci, tidak bisa diedit.', false); return; }
   document.getElementById('e_id').value = a.id;
   document.getElementById('e_tanggal').value = a.tanggal;
   document.getElementById('e_status').value = a.status;

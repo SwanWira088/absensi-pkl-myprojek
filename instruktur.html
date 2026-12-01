@@ -62,6 +62,7 @@
   </section>
 </main>
 
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script>
 /* ============================================================
@@ -76,12 +77,14 @@ if (ins) {
     <div class="grid grid-2">
       <div class="kaca kartu stat"><div class="angka" style="font-size:22px">${Util.aman(ins.nama)}</div><div class="label">Nama Instruktur</div></div>
       <div class="kaca kartu stat pink"><div class="angka" style="font-size:20px">${Util.aman(ins.instansi||'Belum diatur admin')}</div><div class="label">Instansi / Tempat PKL</div></div>
-    </div>`;
+    </div>
+    <p style="font-size:13px;margin-top:12px"><b>Murid pantauan:</b> ${User.muridPantauan(ins.id).length} akun — ${Util.aman(User.muridPantauan(ins.id).map(m=>m.nama).join(', ')||'Belum ada penugasan dari admin')}</p>`;
   renderInstruktur();
 }
 
 function renderInstruktur() {
-  const semua = DB.get('absens');
+  // Hanya absen milik murid yang dipantau instruktur ini
+  const semua = Absen.untukInstruktur(ins);
   const belum = semua.filter(a => a.statusInstruktur === 'belum').length;
   const setuju = semua.filter(a => a.statusInstruktur === 'setuju').length;
   const tidak = semua.filter(a => a.statusInstruktur === 'tidak').length;
@@ -111,9 +114,7 @@ function renderInstruktur() {
     </tr>`;
   }).join('') : `<tr><td colspan="7">${UI.kosong('✅','Tidak ada absen pada filter ini.')}</td></tr>`;
 
-  const muridDiTempat = User.semua('murid').filter(u =>
-    !ins.instansi || (u.tempatPkl || '').toLowerCase().includes(ins.instansi.toLowerCase())
-  );
+  const muridDiTempat = User.muridPantauan(ins.id);
   document.getElementById('daftarMuridIns').innerHTML = muridDiTempat.length ? muridDiTempat.map(u => {
     const r = Analisis.absenMurid(u.id);
     return `<div class="kaca kartu" style="padding:16px;margin-bottom:12px;background:rgba(255,255,255,.6)">
@@ -125,7 +126,7 @@ function renderInstruktur() {
       </p>
       <div class="progress"><div style="width:${r.persenDisetujui}%"></div></div>
     </div>`;
-  }).join('') : UI.kosong('👨‍🎓','Belum ada murid terdaftar di instansi ini. (Cocokkan nama Tempat PKL murid dengan Instansi akun instruktur.)');
+  }).join('') : UI.kosong('👨‍🎓','Belum ada murid yang ditugaskan ke instruktur ini. Atur lewat panel Admin → Penugasan.');
 }
 
 function putus(id, status) {

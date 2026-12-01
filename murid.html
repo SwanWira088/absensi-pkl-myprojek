@@ -46,10 +46,17 @@
 
     <div class="grid grid-4" id="statMurid" style="margin-bottom:20px"></div>
 
-    <!-- LEGENDA 8 INDIKATOR -->
+    <!-- INDIKATOR GABUNGAN (5 STATUS) + JAM PERUSAHAAN -->
     <div class="kaca kartu" style="margin-bottom:20px">
-      <h3>🚦 Indikator Status Absen</h3>
-      <div id="legendaStatus" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+        <div>
+          <h3 style="margin:0">🚦 Indikator Status Absen</h3>
+          <p id="infoPenugasanMurid" style="font-size:12px;margin:6px 0 0"></p>
+        </div>
+        <div style="font-size:12px;font-weight:700">Jam sekarang: <span id="jamSekarang">--:--</span></div>
+      </div>
+      <div id="legendaStatus" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"></div>
+      <div id="infoJamPerusahaan" style="margin-top:14px"></div>
     </div>
 
     <div class="grid grid-2">
@@ -112,8 +119,7 @@
       <div class="tabel-wrap">
         <table>
           <thead><tr>
-            <th>Tanggal</th><th>Status</th><th>Masuk</th><th>Pulang</th><th>Keterangan</th>
-            <th>Pembimbing</th><th>Instruktur</th><th>Aksi</th>
+            <th>Tanggal</th><th>Status</th><th>Indikator</th><th>Masuk</th><th>Pulang</th><th>Keterangan</th><th>Aksi</th>
           </tr></thead>
           <tbody id="barisAbsen"></tbody>
         </table>
@@ -146,6 +152,7 @@
   </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script>
 /* ============================================================
@@ -190,18 +197,55 @@ if (murid) {
       </div>`;
     renderRequest();
   }
+
+  // Jam real-time (diperbarui tiap 10 detik)
+  function perbaruiJam() {
+    const el = document.getElementById('jamSekarang');
+    if (el) el.textContent = Util.jam();
+  }
+  setInterval(perbaruiJam, 10000);
+
+  // Saat data dari cloud berubah (mis. admin mengganti pembimbing), segarkan halaman
+  UI.daftarkanPenyegar(() => {
+    const segar = Auth.current();
+    if (segar && segar.id === murid.id) Object.assign(murid, segar);
+    if (murid.kelas === '12') renderMurid(); else renderRequest();
+  });
 }
 
-/* ---------- LEGENDA STATUS ---------- */
+/* ---------- LEGENDA 5 INDIKATOR GABUNGAN ---------- */
 function renderLegenda() {
+  const namaPem = User.cari(murid.pembimbingId)?.nama || 'Pembimbing belum ditugaskan';
+  const namaIns = User.cari(murid.instrukturId)?.nama || 'Instruktur belum ditugaskan';
+  document.getElementById('infoPenugasanMurid').innerHTML =
+    `Pembimbing kamu: <b>${Util.aman(namaPem)}</b> · Instruktur kamu: <b>${Util.aman(namaIns)}</b>`;
+
   const daftar = [
-    ['belum','Belum diperiksa pembimbing'], ['belum','Belum diperiksa instruktur'],
-    ['sedang','Sedang diperiksa pembimbing'], ['sedang','Sedang diperiksa instruktur'],
-    ['setuju','Setuju pembimbing'], ['setuju','Setuju instruktur'],
-    ['tidak','Tidak setuju pembimbing'], ['tidak','Tidak setuju instruktur']
+    ['belum', 'Belum diperiksa'],
+    ['sedang', 'Sedang diperiksa'],
+    ['setuju', 'Disetujui'],
+    ['tidak', 'Tidak disetujui'],
+    ['selesai', 'Absen selesai hari ini']
   ];
-  document.getElementById('legendaStatus').innerHTML = daftar.map(([s,t]) =>
+  document.getElementById('legendaStatus').innerHTML = daftar.map(([s, t]) =>
     `<span style="font-size:11px">${UI.statusBadge(s)} ${t}</span>`).join('');
+
+  document.getElementById('infoJamPerusahaan').innerHTML = `
+    <div class="grid grid-2">
+      <div class="kaca kartu stat" style="padding:12px">
+        <div class="angka" style="font-size:18px">${Util.aman(murid.jamMasukPerusahaan || '08:00')}</div>
+        <div class="label">Jam Masuk Perusahaan · telat maks ${Util.aman(murid.toleransiTelat ?? 15)} mnt</div>
+      </div>
+      <div class="kaca kartu stat pink" style="padding:12px">
+        <div class="angka" style="font-size:18px">${Util.aman(murid.jamPulangPerusahaan || '16:00')}</div>
+        <div class="label">Jam Pulang Perusahaan · lembur maks ${Util.aman(murid.toleransiLembur ?? 30)} mnt</div>
+      </div>
+    </div>
+    <p style="font-size:11px;margin-top:8px;color:var(--teks-muda)">
+      Telat melebihi batas → <b>alfa</b> (kecuali pembimbing menyetujui alasannya hari ini).
+      Pulang melebihi batas lembur → pembimbing wajib lapor ke instruktur.
+      Tanpa keterangan jam masuk/pulang → <b>alfa</b>.
+    </p>`;
 }
 
 /* ---------- RENDER UTAMA KELAS 12 ---------- */
@@ -211,25 +255,24 @@ function renderMurid() {
   document.getElementById('statMurid').innerHTML = `
     <div class="kaca kartu stat"><div class="angka">${a.total}</div><div class="label">Total Absen</div></div>
     <div class="kaca kartu stat pink"><div class="angka">${a.hadir}</div><div class="label">Hadir</div></div>
-    <div class="kaca kartu stat"><div class="angka">${a.setujuPembimbing + a.setujuInstruktur}</div><div class="label">Total Persetujuan</div></div>
-    <div class="kaca kartu stat pink"><div class="angka">${a.persenDisetujui}%</div><div class="label">Disetujui Pembimbing</div></div>`;
+    <div class="kaca kartu stat"><div class="angka">${a.alfa}</div><div class="label">Alfa / Tidak Absen</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${a.lembur}</div><div class="label">Perlu Lapor Lembur</div></div>`;
 
   const semua = Absen.milik(murid.id);
   document.getElementById('barisAbsen').innerHTML = semua.length ? semua
     .slice().sort((x,y) => y.tanggal.localeCompare(x.tanggal)).map(ab => `
     <tr>
       <td><b>${Util.tanggalIndo(ab.tanggal)}</b></td>
-      <td>${UI.statusBadge(ab.status)}</td>
-      <td>${Util.aman(ab.jamMasuk||'-')}</td>
-      <td>${Util.aman(ab.jamPulang||'-')}</td>
-      <td>${Util.aman(ab.keterangan||'-')}${ab.lampiran ? ' 📎' : ''}</td>
-      <td>${UI.statusBadge(ab.statusPembimbing)}</td>
-      <td>${UI.statusBadge(ab.statusInstruktur)}</td>
+      <td>${UI.statusBadge(ab.statusAkhir || ab.status)}</td>
+      <td>${UI.statusBadge(UI.statusGabung(ab))}</td>
+      <td>${Util.aman(ab.jamMasuk||'-')}${Number(ab.telatMenit) > 0 ? `<br><small style="color:var(--pink-gelap)">telat ${ab.telatMenit} mnt</small>` : ''}</td>
+      <td>${Util.aman(ab.jamPulang||'-')}${ab.perluLapor ? '<br><small style="color:var(--pink-gelap)">lembur</small>' : ''}</td>
+      <td>${Util.aman(ab.catatanOtomatis || ab.keterangan || '-')}${ab.lampiran ? ' 📎' : ''}</td>
       <td><div class="baris-aksi">
         <button class="btn btn-kaca btn-kecil" onclick="lihatDetail('${ab.id}')">🔍 Detail</button>
         ${Absen.bisaEdit(ab) ? `<button class="btn btn-hijau btn-kecil" onclick="mulaiEdit('${ab.id}')">✏️ Edit</button>` : ''}
       </div></td>
-    </tr>`).join('') : `<tr><td colspan="8">${UI.kosong('📭','Belum ada absen. Isi form di atas untuk mulai absen.')}</td></tr>`;
+    </tr>`).join('') : `<tr><td colspan="7">${UI.kosong('📭','Belum ada absen. Isi form di atas untuk mulai absen.')}</td></tr>`;
 
   renderJurnal();
   renderRekap(a);
@@ -330,8 +373,8 @@ function lihatDetail(id) {
       <p><b>Status:</b> ${UI.statusBadge(a.status)}</p>
       <p><b>Jam masuk:</b> ${Util.aman(a.jamMasuk||'-')} · <b>Jam pulang:</b> ${Util.aman(a.jamPulang||'-')}</p>
       <p><b>Keterangan:</b> ${Util.aman(a.keterangan||'-')}</p>
-      <p><b>Pembimbing:</b> ${UI.statusBadge(a.statusPembimbing)} ${a.statusPembimbing_oleh ? 'oleh '+Util.aman(a.statusPembimbing_oleh) : ''}</p>
-      <p><b>Instruktur:</b> ${UI.statusBadge(a.statusInstruktur)} ${a.statusInstruktur_oleh ? 'oleh '+Util.aman(a.statusInstruktur_oleh) : ''}</p>
+      <p><b>Pembimbing (${Util.aman(User.cari(murid.pembimbingId)?.nama||'-')}):</b> ${UI.statusBadge(a.statusPembimbing)} ${a.statusPembimbing_oleh ? 'oleh '+Util.aman(a.statusPembimbing_oleh) : ''}</p>
+      <p><b>Instruktur (${Util.aman(User.cari(murid.instrukturId)?.nama||'-')}):</b> ${UI.statusBadge(a.statusInstruktur)} ${a.statusInstruktur_oleh ? 'oleh '+Util.aman(a.statusInstruktur_oleh) : ''}</p>
       <p><b>Dapat diedit:</b> ${bisa ? '✅ Ya, sebelum batas jam pulang' : '🔒 Tidak — ' + Util.aman(Absen.alasanKunci(a))}</p>
       ${a.diubahDariHadir ? '<p style="color:var(--pink-gelap)">↻ Status diubah dari <b>hadir</b> menjadi <b>'+Util.aman(a.status)+'</b>.</p>' : ''}
       ${a.lampiran ? (a.lampiran.startsWith('data:image')
