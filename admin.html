@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title>Admin — Absensi PKL</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%2316a34a'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='white'>A</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -182,6 +183,8 @@
    SCRIPT HALAMAN ADMIN
    ============================================================ */
 const admin = Auth.harus('admin');
+let filterSekarang = 'semua';   // harus didefinisikan SEBELUM render() dipanggil
+
 if (admin) {
   document.getElementById('headerTempat').innerHTML = UI.header(admin, 'PANEL ADMIN');
   UI.isiSelect('f_kelas', OPSI.kelas, '12');
@@ -194,8 +197,6 @@ if (admin) {
      </label>`).join('');
   render();
 }
-
-let filterSekarang = 'semua';
 
 function render() {
   const s = Analisis.global();
@@ -371,20 +372,24 @@ function simpanAkun(e) {
   return false;
 }
 
-function hapusAkun(id) {
+async function hapusAkun(id) {
   const u = User.cari(id);
-  if (!confirm('Yakin hapus akun "' + u.username + '"?\nData absen & jurnal milik akun ini tetap tersimpan.')) return;
+  const oke = await UI.konfirmasi('Hapus akun "' + u.username + '"? Data absen dan jurnal milik akun ini tetap tersimpan.', 'Hapus Akun');
+  if (!oke) return;
   const hasil = User.hapus(id);
-  if (!hasil.ok) alert(hasil.pesan);
+  if (!hasil.ok) { UI.toast(hasil.pesan, false); return; }
+  UI.toast('Akun berhasil dihapus.');
   render();
 }
 
-function masukSebagai(id) {
+async function masukSebagai(id) {
   const u = User.cari(id);
-  if (!confirm('Ganti akun melihat sebagai "' + u.nama + '"?\nKamu bisa kembali ke panel admin lewat tombol di header.')) return;
+  const oke = await UI.konfirmasi('Lihat tampilan sebagai "' + u.nama + '"? Kembali ke admin lewat tombol di header.', 'Ganti Akun');
+  if (!oke) return;
   const hasil = User.lihatSebagai(id);
-  if (!hasil.ok) { alert(hasil.pesan); return; }
-  location.href = u.role + '.html';
+  if (!hasil.ok) { UI.toast(hasil.pesan, false); return; }
+  UI.toast('Beralih ke akun ' + u.username + '.');
+  setTimeout(() => location.href = u.role + '.html', 450);
 }
 
 /* Tab & filter */

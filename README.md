@@ -4,6 +4,12 @@ Website absensi PKL berbasis **HTML + CSS + JavaScript murni** (tanpa framework)
 dengan tampilan **liquid glass** bertema hijau, putih, dan pink kemerahan.
 Responsif untuk **desktop maupun mobile**.
 
+> 🔒 **Kredensial akun sengaja TIDAK ditampilkan di halaman website mana pun.**
+> Semua username/password hanya tercantum di README ini (bagian 3).
+>
+> ✨ Halaman awal sengaja dibuat sangat minimal: hanya identitas dan form masuk.
+> Penjelasan fitur, daftar akun, dan panduan seluruhnya ada di README ini.
+
 ---
 
 ## 1. DAFTAR FILE & FUNGSINYA
@@ -59,8 +65,11 @@ Lalu buka `http://localhost:8080` di browser.
 | Instruktur | `instruktur` | `pkl123` | Instansi: PT Contoh Sejahtera |
 | Murid | `murid` | `pkl123` | Kelas 12 RPL, PKL di PT Contoh Sejahtera |
 
-Di halaman login ada **tab role** yang otomatis mengisi username contoh.
-Password bisa diganti lewat menu **Lupa password?** di halaman utama.
+Kredensial **sengaja tidak ditampilkan di halaman website mana pun** — hanya ada di README ini.
+Ketik manual username & password di halaman masuk. Password bisa diganti lewat menu **Lupa password?**.
+
+> Akses awal: Role ditentukan oleh username yang kamu pakai. Masuk sebagai `admin`, `pembimbing`,
+> `instruktur`, atau `murid` akan otomatis membuka panel masing-masing.
 
 ---
 
@@ -129,11 +138,16 @@ Logika ada di `js/core.js` → `Absen.bisaEdit()` dan `Absen.alasanKunci()`.
 ### `css/style.css`
 | Bagian | Fungsi | Cara mengubah |
 |---|---|---|
-| `:root` (baris ~12) | Semua warna & ukuran | Ganti nilai `--hijau`, `--pink`, `--radius` dll. |
-| `.blob` + `@keyframes melayang` | Efek cair melayang | Ubah ukuran/warna/kecepatan `14s` |
-| `.kaca` / `.kaca-tebal` | Efek kaca transparan | Ubah `backdrop-filter: blur(18px)` |
-| `.btn-*`, `.status`, `.tabel` | Tombol, badge, tabel | Tambah class baru di sini |
+| `:root` | Semua warna & ukuran | Ganti `--hijau`, `--pink`, `--radius`, `--kaca-blur` |
+| `.kaca` / `.kaca-tebal` | **Liquid glass** (isi kaca, tepian cahaya, sapuan kilau) | Ubah `--kaca-isi`, `--kaca-tepian`, `backdrop-filter` |
+| `.blob` + `@keyframes melayang` | Orba cair melayang di belakang | Ubah ukuran/warna/kecepatan `17s` |
+| `.field-ikon`, `.kartu-masuk`, `.lensa-masuk` | Tampilan halaman masuk | Ubah padding, radius, ukuran lensa |
+| `@keyframes` (`denyut`, `kilau`, `ripple`, `toastMasuk`, `modalMasuk`) | Semua animasi | Ubah durasi/arah animasi |
+| `.progress > div::after` | Kilau pada progress bar | Ubah durasi `2.6s` |
+| `.toast*` | Notifikasi melayang | Ubah posisi `top/right` |
+| `.btn-*`, `.status`, `tbody tr:hover` | Tombol, badge, efek tabel | Tambah class baru di sini |
 | `@media (max-width:...)` | Tampilan mobile | Sesuaikan breakpoint |
+| `@media (prefers-reduced-motion)` | Matikan animasi untuk pengguna tertentu | Jangan dihapus (aksesibilitas) |
 
 ### `js/core.js`
 | Bagian | Fungsi | Cara mengubah |
@@ -149,6 +163,9 @@ Logika ada di `js/core.js` → `Absen.bisaEdit()` dan `Absen.alasanKunci()`.
 | `Absen.periksa()` | Approval + auto-lock | Ubah siapa saja yang boleh mengunci |
 | `Jurnal`, `Request`, `Analisis` | Fitur pendukung | Tambah perhitungan baru di `Analisis` |
 | `UI.statusBadge()` | Warna badge status | Tambah status baru ke objek `peta` |
+| `UI.toast()` | Notifikasi kaca menggantikan `alert()` | Ubah durasi `3800` ms |
+| `UI.konfirmasi()` | Dialog kaca menggantikan `confirm()` | Ubah teks tombol di `innerHTML` |
+| Bagian **ANIMASI & INTERAKSI** (bawah) | Kilau ikut kursor, ripple tombol, angka berjalan | Ubah `pointermove`, `pointerdown`, atau durasi angka `750` |
 
 ### File halaman (`*.html`)
 - Bagian `<div class="blob">` → efek background (boleh dihapus).

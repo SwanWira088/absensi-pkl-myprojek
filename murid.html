@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title>Murid — Absensi PKL</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%2316a34a'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='white'>A</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -277,6 +278,7 @@ function kirimAbsen(e) {
   if (!hasil.ok) { UI.notif('alertAbsen', hasil.pesan, false); return false; }
 
   UI.notif('alertAbsen', hasil.pesan, true);
+  UI.toast(hasil.pesan);
   batalkanEdit();
   renderMurid();
   return false;
@@ -354,6 +356,7 @@ function simpanJurnal(e) {
   const hasil = Jurnal.simpan(data, murid.id, sedangEditJurnal);
   if (!hasil.ok) { UI.notif('alertJurnal', hasil.pesan, false); return false; }
   UI.notif('alertJurnal', hasil.pesan, true);
+  UI.toast(hasil.pesan);
   sedangEditJurnal = null;
   document.getElementById('jur_id').value = '';
   document.getElementById('jur_judul').value = '';
@@ -374,9 +377,11 @@ function editJurnal(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function hapusJurnal(id) {
-  if (!confirm('Hapus jurnal ini?')) return;
-  Jurnal.hapus(id); renderMurid();
+async function hapusJurnal(id) {
+  if (!await UI.konfirmasi('Jurnal ini akan dihapus permanen. Lanjutkan?', 'Hapus Jurnal')) return;
+  Jurnal.hapus(id);
+  UI.toast('Jurnal dihapus.');
+  renderMurid();
 }
 
 function renderJurnal() {

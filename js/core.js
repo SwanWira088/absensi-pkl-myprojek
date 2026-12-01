@@ -510,5 +510,97 @@ const UI = {
   }
 };
 
+/* ---------- 9. ANIMASI & INTERAKSI TAMBAHAN ---------- */
+
+// Toast menggantikan alert() bawaan
+UI.toast = function (pesan, sukses = true) {
+  let tempat = document.getElementById('toastTempat');
+  if (!tempat) {
+    tempat = document.createElement('div');
+    tempat.id = 'toastTempat';
+    tempat.className = 'toast-tempat';
+    document.body.appendChild(tempat);
+  }
+  const el = document.createElement('div');
+  el.className = 'toast ' + (sukses ? 'sukses' : 'gagal');
+  el.innerHTML = `<span style="font-size:17px">${sukses ? '✓' : '!'}</span><span>${Util.aman(pesan)}</span>`;
+  tempat.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
+};
+
+// Dialog konfirmasi berbentuk kaca (menggantikan confirm())
+UI.konfirmasi = function (pesan, judul = 'Konfirmasi') {
+  return new Promise(resolve => {
+    const latar = document.createElement('div');
+    latar.className = 'modal-latar aktif';
+    latar.innerHTML = `
+      <div class="kaca-tebal modal" style="max-width:420px">
+        <div class="modal-head"><h3>${Util.aman(judul)}</h3></div>
+        <p style="font-size:14px;line-height:1.7;color:var(--teks-muda)">${Util.aman(pesan)}</p>
+        <div class="baris-aksi" style="margin-top:22px;justify-content:flex-end">
+          <button class="btn btn-kaca" data-tidak>Batal</button>
+          <button class="btn btn-pink" data-ya>Ya, lanjutkan</button>
+        </div>
+      </div>`;
+    document.body.appendChild(latar);
+    const selesai = val => { latar.remove(); resolve(val); };
+    latar.querySelector('[data-ya]').onclick = () => selesai(true);
+    latar.querySelector('[data-tidak]').onclick = () => selesai(false);
+    latar.addEventListener('click', e => { if (e.target === latar) selesai(false); });
+    document.addEventListener('keydown', function esc(e) {
+      if (e.key === 'Escape') { document.removeEventListener('keydown', esc); selesai(false); }
+    });
+  });
+};
+
+// Kilau kaca mengikuti posisi kursor
+document.addEventListener('pointermove', e => {
+  const el = e.target.closest && e.target.closest('.kaca, .kaca-tebal');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+  el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+}, { passive: true });
+
+// Efek riak pada semua tombol
+document.addEventListener('pointerdown', e => {
+  const btn = e.target.closest && e.target.closest('.btn');
+  if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  const riak = document.createElement('span');
+  riak.className = 'ripple';
+  riak.style.left = (e.clientX - r.left) + 'px';
+  riak.style.top = (e.clientY - r.top) + 'px';
+  btn.appendChild(riak);
+  setTimeout(() => riak.remove(), 720);
+}, { passive: true });
+
+// Angka pada kartu statistik berjalan saat muncul
+(function () {
+  function jalankan(el) {
+    if (el.dataset.dianimasikan) return;
+    el.dataset.dianimasikan = '1';
+    const asli = el.textContent.trim();
+    const angka = parseFloat(asli.replace(/[^\d.-]/g, ''));
+    if (!isFinite(angka)) return;
+    const akhir = asli;
+    const akhiran = asli.replace(/[\d]/g, '').trim();
+    const mulai = performance.now();
+    function langkah(now) {
+      const p = Math.min(1, (now - mulai) / 750);
+      const val = Math.round(angka * (1 - Math.pow(1 - p, 3)));
+      el.textContent = String(val) + akhiran;
+      if (p < 1) requestAnimationFrame(langkah);
+      else el.textContent = akhir;
+    }
+    requestAnimationFrame(langkah);
+  }
+  const observer = new MutationObserver(() =>
+    document.querySelectorAll('.angka').forEach(jalankan));
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () =>
+    document.querySelectorAll('.angka').forEach(jalankan));
+})();
+
 // Biar pesan error JS tetap terlihat saat development
 window.addEventListener('error', e => console.warn('[Absensi PKL]', e.message));

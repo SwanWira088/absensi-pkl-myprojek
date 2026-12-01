@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
   <title>Pembimbing — Absensi PKL</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%2316a34a'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='white'>A</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -195,8 +196,9 @@ function renderPembimbing() {
 
 function putuskan(id, status) {
   const hasil = Absen.periksa(id, 'pembimbing', status);
-  if (!hasil.ok) { alert(hasil.pesan); return; }
-  if (hasil.absen.locked) alert('Absen ini langsung dikunci permanen karena perubahan status disetujui kedua pihak.');
+  if (!hasil.ok) { UI.toast(hasil.pesan, false); return; }
+  UI.toast('Status absen diperbarui.');
+  if (hasil.absen.locked) setTimeout(() => UI.toast('Absen dikunci permanen setelah disetujui kedua pihak.', false), 600);
   renderPembimbing();
   DB.catat('Pembimbing putuskan: ' + status, pem);
 }
@@ -210,7 +212,7 @@ function ubahFilter(f, tombol) {
 
 function bukaEdit(id) {
   const a = Absen.cari(id);
-  if (!a || a.locked) { alert('Absen terkunci, tidak bisa diedit.'); return; }
+  if (!a || a.locked) { UI.toast('Absen terkunci, tidak bisa diedit.', false); return; }
   document.getElementById('e_id').value = a.id;
   document.getElementById('e_tanggal').value = a.tanggal;
   document.getElementById('e_status').value = a.status;
@@ -230,7 +232,8 @@ function simpanEdit(e) {
     jamPulang: document.getElementById('e_pulang').value,
     keterangan: document.getElementById('e_keterangan').value.trim()
   });
-  if (!hasil.ok) { alert(hasil.pesan); return false; }
+  if (!hasil.ok) { UI.toast(hasil.pesan, false); return false; }
+  UI.toast('Data absen diperbarui.');
   tutupEdit(); renderPembimbing();
   return false;
 }

@@ -3,167 +3,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Absensi PKL — Beranda & Masuk</title>
-  <meta name="description" content="Website absensi PKL digital: hadir, izin, sakit, jurnal kegiatan, dan persetujuan pembimbing serta instruktur.">
+  <title>Absensi PKL — Masuk</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%2316a34a'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='white'>A</text></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="halaman-masuk">
 
-<!-- Blob efek cair -->
 <div class="blob satu"></div><div class="blob dua"></div><div class="blob tiga"></div>
+<div class="lensa-masuk"></div>
 
-<main class="halaman-awal">
+<main class="pusat-masuk">
 
-  <!-- ====================== BAGIAN KIRI: BRANDING ====================== -->
-  <section class="bagian-kiri">
-    <div class="pill"><span class="titik"></span> SISTEM ABSENSI PKL DIGITAL · 2026</div>
+  <div class="identitas-masuk">
+    <div class="logo-utama">A</div>
+    <div class="nama-merek">Absensi PKL</div>
+  </div>
 
-    <h1 class="hero-judul">
-      Absen PKL<br>
-      <em>tanpa buku,</em><br>
-      tanpa ribet.
-    </h1>
-
-    <p class="hero-desc">
-      Satu ruang untuk siswa, pembimbing, instruktur, dan admin.
-      Catat kehadiran, izin, dan sakit lengkap dengan bukti foto/video,
-      lalu pantau persetujuan secara real-time.
-    </p>
-
-    <div class="fitur-mini">
-      <span>✓ Absen Hadir / Izin / Sakit</span>
-      <span>✓ Lampiran Foto & Video</span>
-      <span>✓ Jurnal Kegiatan</span>
-      <span>✓ Approval Berlapis</span>
-      <span>✓ Analisis Otomatis</span>
+  <!-- PANEL MASUK -->
+  <section class="kaca-tebal kartu-masuk panel aktif" id="panelLogin">
+    <div class="sapaan-masuk">
+      <h1>Masuk</h1>
+      <p>Gunakan kredensial akun Anda untuk melanjutkan.</p>
     </div>
 
-    <div class="grid grid-4" style="margin-top:32px;max-width:540px">
-      <div class="kaca kartu stat"><div class="angka">4</div><div class="label">Role Akun</div></div>
-      <div class="kaca kartu stat pink"><div class="angka">7</div><div class="label">Indikator Status</div></div>
-      <div class="kaca kartu stat"><div class="angka">3</div><div class="label">Jurusan</div></div>
-      <div class="kaca kartu stat pink"><div class="angka">17</div><div class="label">Mata Pelajaran</div></div>
-    </div>
+    <div id="alertLogin" class="alert"></div>
 
-    <p style="margin-top:26px;font-size:12px;color:var(--teks-muda)">
-      💡 Tampilan responsif — nyaman di laptop maupun di layar ponsel.
-    </p>
-  </section>
-
-  <!-- ====================== BAGIAN KANAN: LOGIN ====================== -->
-  <section class="bagian-kanan">
-
-    <div class="kaca-tebal form-login" id="panelLogin">
-      <h2>Selamat datang kembali 👋</h2>
-      <p class="pembuka">Masuk menggunakan akun yang sudah terdaftar.</p>
-
-      <!-- Pilih role: otomatis mengisi username contoh -->
-      <div class="role-tab" id="roleTab">
-        <button type="button" data-role="admin">Admin</button>
-        <button type="button" data-role="pembimbing">Pembimbing</button>
-        <button type="button" data-role="instruktur">Instruktur</button>
-        <button type="button" class="aktif" data-role="murid">Murid</button>
+    <form onsubmit="return prosesLogin(event)">
+      <label for="username">Username</label>
+      <div class="field-ikon">
+        <span class="ikon-field">◇</span>
+        <input type="text" id="username" placeholder="Username" autocomplete="username" required>
       </div>
 
-      <div id="alertLogin" class="alert"></div>
+      <label for="password">Password</label>
+      <div class="field-ikon">
+        <span class="ikon-field">⌑</span>
+        <input type="password" id="password" placeholder="Password" autocomplete="current-password" required>
+      </div>
 
-      <form onsubmit="return prosesLogin(event)">
-        <label for="username">Username</label>
-        <input type="text" id="username" placeholder="misal: murid" autocomplete="username" required>
+      <div class="baris-opsi">
+        <label class="centang"><input type="checkbox" id="ingat"> Ingat saya</label>
+        <button type="button" class="link-pink" onclick="bukaLupa()">Lupa password?</button>
+      </div>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+      <button type="submit" class="btn btn-hijau btn-blok btn-masuk">Masuk <span>→</span></button>
+    </form>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:8px">
-          <label style="margin:0;display:flex;align-items:center;gap:7px;font-weight:600;font-size:12px">
-            <input type="checkbox" id="ingat" style="width:auto"> Ingat saya
-          </label>
-          <a class="link-pink" onclick="bukaLupa()">Lupa password?</a>
-        </div>
-
-        <button type="submit" class="btn btn-hijau btn-blok" style="margin-top:20px">Masuk →</button>
-      </form>
-
-      <div class="pemisah">atau</div>
-
-      <button class="btn btn-kaca btn-blok" onclick="bukaLupa()">🔑 Reset password akun saya</button>
-
-      <p style="font-size:11px;text-align:center;color:var(--teks-muda);margin-top:18px;line-height:1.7">
-        <b>Akun contoh:</b><br>
-        admin / admin123 · pembimbing / pkl123<br>
-        instruktur / pkl123 · murid / pkl123
-      </p>
-    </div>
-
-    <!-- ====================== LUPA PASSWORD ====================== -->
-    <div class="kaca-tebal form-login panel" id="panelLupa">
-      <h2>Reset Password</h2>
-      <p class="pembuka">Masukkan username, lalu buat password baru.</p>
-
-      <div id="alertLupa" class="alert"></div>
-
-      <form onsubmit="return prosesLupa(event)">
-        <label for="lupaUsername">Username terdaftar</label>
-        <input type="text" id="lupaUsername" placeholder="misal: murid" required>
-
-        <label for="passBaru">Password baru</label>
-        <input type="password" id="passBaru" placeholder="Minimal 5 karakter" minlength="5" required>
-
-        <label for="passUlang">Ulangi password baru</label>
-        <input type="password" id="passUlang" placeholder="Ketik ulang" minlength="5" required>
-
-        <button type="submit" class="btn btn-pink btn-blok" style="margin-top:20px">Simpan Password Baru</button>
-      </form>
-
-      <button class="btn btn-kaca btn-blok" style="margin-top:12px" onclick="tutupLupa()">← Kembali ke login</button>
-
-      <p style="font-size:11px;text-align:center;color:var(--teks-muda);margin-top:16px">
-        ⚠️ Fitur ini berjalan lokal di browser. Untuk reset sungguhan dengan email/OTP,
-        tambahkan backend (lihat README).
-      </p>
-    </div>
-
+    <div class="garis-bawah"><span></span><i></i><span></span></div>
+    <p class="catatan-bawah">Akses terbatas untuk akun yang terdaftar.</p>
   </section>
-</main>
 
-<footer class="footer">© 2026 Absensi PKL Digital · Dibuat dengan HTML, CSS & JavaScript</footer>
+  <!-- PANEL LUPA PASSWORD -->
+  <section class="kaca-tebal kartu-masuk panel" id="panelLupa">
+    <div class="sapaan-masuk">
+      <h1>Reset Password</h1>
+      <p>Masukkan username dan buat password baru.</p>
+    </div>
+
+    <div id="alertLupa" class="alert"></div>
+
+    <form onsubmit="return prosesLupa(event)">
+      <label for="lupaUsername">Username</label>
+      <div class="field-ikon"><span class="ikon-field">◇</span><input id="lupaUsername" required placeholder="Username"></div>
+
+      <label for="passBaru">Password baru</label>
+      <div class="field-ikon"><span class="ikon-field">⌑</span><input type="password" id="passBaru" minlength="5" required placeholder="Minimal 5 karakter"></div>
+
+      <label for="passUlang">Ulangi password</label>
+      <div class="field-ikon"><span class="ikon-field">⌑</span><input type="password" id="passUlang" minlength="5" required placeholder="Ketik ulang"></div>
+
+      <button type="submit" class="btn btn-pink btn-blok btn-masuk">Simpan Password <span>✓</span></button>
+    </form>
+
+    <button type="button" class="btn btn-kaca btn-blok" style="margin-top:14px" onclick="tutupLupa()">Kembali</button>
+  </section>
+
+</main>
 
 <script src="js/core.js"></script>
 <script>
-/* ============================================================
-   SCRIPT KHUSUS HALAMAN UTAMA
-   ============================================================ */
-
-// Kalau sudah login, langsung lempar ke halaman role masing-masing
+/* Jika sesi masih aktif, langsung masuk ke halaman role masing-masing */
 (function () {
   const u = Auth.current();
-  if (u) location.href = u.role + '.html';
+  if (u) location.replace(u.role + '.html');
 })();
-
-// Pilih role -> isi username contoh
-document.querySelectorAll('#roleTab button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('#roleTab button').forEach(b => b.classList.remove('aktif'));
-    btn.classList.add('aktif');
-    const contoh = { admin: 'admin', pembimbing: 'pembimbing', instruktur: 'instruktur', murid: 'murid' };
-    document.getElementById('username').value = contoh[btn.dataset.role];
-    document.getElementById('password').value = '';
-    document.getElementById('alertLogin').className = 'alert';
-  });
-});
 
 function prosesLogin(e) {
   e.preventDefault();
-  const username = document.getElementById('username').value;
-  const password = document.getElementById('password').value;
-
-  const hasil = Auth.login(username, password);
+  const hasil = Auth.login(
+    document.getElementById('username').value,
+    document.getElementById('password').value
+  );
   if (!hasil.ok) { UI.notif('alertLogin', hasil.pesan, false); return false; }
-
   if (document.getElementById('ingat').checked)
-    localStorage.setItem('pkl_ingat_user', username);
-
-  location.href = hasil.user.role + '.html';
+    localStorage.setItem('pkl_ingat_user', document.getElementById('username').value);
+  location.replace(hasil.user.role + '.html');
   return false;
 }
 
@@ -181,17 +115,15 @@ function tutupLupa() {
 
 function prosesLupa(e) {
   e.preventDefault();
-  const username = document.getElementById('lupaUsername').value;
   const baru = document.getElementById('passBaru').value;
-  const ulang = document.getElementById('passUlang').value;
-
-  if (baru !== ulang) { UI.notif('alertLupa', 'Password baru dan ulangan tidak sama.', false); return false; }
-
-  const hasil = Auth.gantiPassword(username, baru);
+  if (baru !== document.getElementById('passUlang').value) {
+    UI.notif('alertLupa', 'Password baru dan ulangan tidak sama.', false); return false;
+  }
+  const hasil = Auth.gantiPassword(document.getElementById('lupaUsername').value, baru);
   if (!hasil.ok) { UI.notif('alertLupa', hasil.pesan, false); return false; }
-
-  UI.notif('alertLupa', 'Password berhasil diganti. Silakan login dengan password baru.', true);
-  setTimeout(tutupLupa, 1800);
+  UI.notif('alertLupa', 'Password berhasil diperbarui.', true);
+  UI.toast('Password berhasil diperbarui.', true);
+  setTimeout(tutupLupa, 1700);
   return false;
 }
 </script>
