@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Pembimbing — Absensi PKL</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="blob satu"></div><div class="blob dua"></div><div class="blob tiga"></div>
+<div id="headerTempat"></div>
+
+<main class="wrapper">
+  <h1 class="judul-halaman">Panel Pembimbing</h1>
+  <p class="sub-judul">Periksa kehadiran siswa, berikan persetujuan, dan edit data absensi.</p>
+
+  <div class="grid grid-4" id="statPembimbing" style="margin-bottom:20px"></div>
+
+  <div class="kaca kartu" style="margin-bottom:20px">
+    <h3>🧑‍🏫 Profil & Role Tambahan Saya</h3>
+    <div id="profilPembimbing"></div>
+    <p style="font-size:11px;color:var(--teks-muda);margin-top:12px">
+      💡 Role diatur admin saat pembuatan akun. Pilihan wali kelas: 10, 11, 12 dan jurusan RPL, Akutansi, Perhotelan.
+    </p>
+  </div>
+
+  <div class="role-tab" style="max-width:460px" id="tabPem">
+    <button type="button" class="aktif" data-tab="periksa">✅ Periksa Absen</button>
+    <button type="button" data-tab="siswa">👨‍🎓 Data Siswa</button>
+    <button type="button" data-tab="laporan">📊 Laporan</button>
+  </div>
+
+  <!-- PERIKSA ABSEN -->
+  <section id="tab-periksa" class="panel aktif" style="margin-top:20px">
+    <div class="kaca kartu">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+        <h3 style="margin:0">Daftar Absen Menunggu Pemeriksaan</h3>
+        <div class="baris-aksi">
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('semua', this)">Semua</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('belum', this)">Belum</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('sedang', this)">Sedang</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('setuju', this)">Setuju</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('tidak', this)">Tidak Setuju</button>
+        </div>
+      </div>
+      <div class="tabel-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr>
+            <th>Siswa</th><th>Tanggal</th><th>Status</th><th>Keterangan</th>
+            <th>Pembimbing</th><th>Instruktur</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="barisPeriksa"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- DATA SISWA -->
+  <section id="tab-siswa" class="panel" style="margin-top:20px">
+    <div class="kaca kartu">
+      <h3>👨‍🎓 Siswa PKL yang Dipantau</h3>
+      <div class="tabel-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Username</th><th>Kelas</th><th>Jurusan</th><th>Tempat PKL</th><th>Periode</th><th>Absen</th></tr></thead>
+          <tbody id="barisSiswa"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAPORAN -->
+  <section id="tab-laporan" class="panel" style="margin-top:20px">
+    <div class="grid grid-2">
+      <div class="kaca kartu"><h3>📊 Ringkasan Pemeriksaan</h3><div id="laporanPem"></div></div>
+      <div class="kaca kartu"><h3>🏢 Status Instruktur</h3><div id="laporanIns"></div></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL EDIT ABSEN (khusus pembimbing) -->
+<div class="modal-latar" id="modalEditAbsen">
+  <div class="kaca-tebal modal">
+    <div class="modal-head"><h3>✏️ Edit Data Absensi</h3><button class="tutup" onclick="tutupEdit()">×</button></div>
+    <div id="alertEdit" class="alert"></div>
+    <form onsubmit="return simpanEdit(event)">
+      <input type="hidden" id="e_id">
+      <div class="grid grid-2">
+        <div><label>Tanggal</label><input type="date" id="e_tanggal" required></div>
+        <div><label>Status</label><select id="e_status"></select></div>
+      </div>
+      <div class="grid grid-2">
+        <div><label>Jam Masuk</label><input type="time" id="e_masuk"></div>
+        <div><label>Jam Pulang</label><input type="time" id="e_pulang"></div>
+      </div>
+      <label>Keterangan</label><textarea id="e_keterangan"></textarea>
+      <p style="font-size:11px;color:var(--teks-muda);margin-top:10px">
+        ⚠️ Absen yang sudah dikunci permanen tidak dapat diedit.
+      </p>
+      <button class="btn btn-hijau btn-blok" style="margin-top:16px">Simpan Perubahan</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script>
+/* ============================================================
+   SCRIPT HALAMAN PEMBIMBING
+   ============================================================ */
+const pem = Auth.harus('pembimbing');
+let filterPeriksa = 'semua';
+
+if (pem) {
+  document.getElementById('headerTempat').innerHTML = UI.header(pem, 'PEMBIMBING');
+  UI.isiSelect('e_status', OPSI.statusAbsen, 'hadir');
+
+  document.getElementById('profilPembimbing').innerHTML = `
+    <div class="grid grid-3">
+      <div class="kaca kartu stat"><div class="angka" style="font-size:22px">${pem.waliKelas ? 'Wali '+pem.waliKelas : 'Guru Mapel'}</div><div class="label">Role Tambahan</div></div>
+      <div class="kaca kartu stat pink"><div class="angka" style="font-size:22px">${Util.aman(pem.jurusanWali||'-')}</div><div class="label">Jurusan Wali</div></div>
+      <div class="kaca kartu stat"><div class="angka">${pem.mapel?.length||0}</div><div class="label">Mata Pelajaran</div></div>
+    </div>
+    <p style="font-size:13px;margin-top:14px"><b>Mapel / tugas:</b> ${Util.aman((pem.mapel||[]).join(', ')||'Belum diatur admin')}</p>`;
+
+  renderPembimbing();
+}
+
+function renderPembimbing() {
+  const semua = DB.get('absens');
+  const belum = semua.filter(a => a.statusPembimbing === 'belum').length;
+  const sedang = semua.filter(a => a.statusPembimbing === 'sedang').length;
+  const setuju = semua.filter(a => a.statusPembimbing === 'setuju').length;
+  const tidak = semua.filter(a => a.statusPembimbing === 'tidak').length;
+
+  document.getElementById('statPembimbing').innerHTML = `
+    <div class="kaca kartu stat"><div class="angka">${semua.length}</div><div class="label">Total Absen Masuk</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${belum}</div><div class="label">Belum Diperiksa</div></div>
+    <div class="kaca kartu stat"><div class="angka">${sedang}</div><div class="label">Sedang Diperiksa</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${setuju + tidak}</div><div class="label">Sudah Diputuskan</div></div>`;
+
+  // Tabel absen sesuai filter
+  const daftar = semua.filter(a => filterPeriksa === 'semua' || a.statusPembimbing === filterPeriksa)
+    .slice().sort((x,y) => y.tanggal.localeCompare(x.tanggal));
+
+  document.getElementById('barisPeriksa').innerHTML = daftar.length ? daftar.map(a => {
+    const u = User.cari(a.muridId);
+    const terkunci = a.locked;
+    return `<tr>
+      <td><b>${Util.aman(u?.nama||'Siswa')}</b><br><small>${Util.aman(u?.kelas||'-')} ${Util.aman(u?.jurusan||'-')}</small></td>
+      <td>${Util.tanggalIndo(a.tanggal)}</td>
+      <td>${UI.statusBadge(a.status)}</td>
+      <td>${Util.aman(a.keterangan||'-')}${a.lampiran?' 📎':''}</td>
+      <td>${UI.statusBadge(a.statusPembimbing)}</td>
+      <td>${UI.statusBadge(a.statusInstruktur)}</td>
+      <td><div class="baris-aksi">
+        ${!terkunci ? `
+          ${a.statusPembimbing === 'belum' ? `<button class="btn btn-kaca btn-kecil" onclick="putuskan('${a.id}','sedang')">⏳ Periksa</button>` : ''}
+          <button class="btn btn-hijau btn-kecil" onclick="putuskan('${a.id}','setuju')">✓ Setuju</button>
+          <button class="btn btn-pink btn-kecil" onclick="putuskan('${a.id}','tidak')">✗ Tolak</button>
+          <button class="btn btn-kaca btn-kecil" onclick="bukaEdit('${a.id}')">✏️ Edit</button>
+        ` : `<span class="status s-kunci">🔒 Terkunci</span>`}
+      </div></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7">${UI.kosong('✅','Tidak ada absen pada filter ini.')}</td></tr>`;
+
+  // Data siswa
+  const siswa = User.semua('murid');
+  document.getElementById('barisSiswa').innerHTML = siswa.length ? siswa.map(u => {
+    const jml = Absen.milik(u.id).length;
+    return `<tr>
+      <td><b>${Util.aman(u.nama)}</b></td><td>${Util.aman(u.username)}</td>
+      <td>${Util.aman(u.kelas||'-')}</td><td>${Util.aman(u.jurusan||'-')}</td>
+      <td>${Util.aman(u.tempatPkl||'-')}</td>
+      <td>${u.mulai?Util.tanggalIndo(u.mulai):'-'} s.d. ${u.selesai?Util.tanggalIndo(u.selesai):'-'}</td>
+      <td>${jml} absen</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7">${UI.kosong('👨‍🎓','Belum ada siswa.')}</td></tr>`;
+
+  // Laporan
+  const persen = semua.length ? Math.round(setuju/semua.length*100) : 0;
+  document.getElementById('laporanPem').innerHTML = `
+    <div class="grid grid-2">
+      <div class="kaca kartu stat"><div class="angka">${setuju}</div><div class="label">Disetujui</div></div>
+      <div class="kaca kartu stat pink"><div class="angka">${tidak}</div><div class="label">Ditolak</div></div>
+    </div>
+    <p style="font-size:12px;margin-top:12px">Persentase persetujuan: <b>${persen}%</b></p>
+    <div class="progress"><div style="width:${persen}%"></div></div>
+    <p style="font-size:12px;margin-top:12px">Izin: <b>${semua.filter(a=>a.status==='izin').length}</b> · Sakit: <b>${semua.filter(a=>a.status==='sakit').length}</b></p>`;
+
+  document.getElementById('laporanIns').innerHTML = `
+    <p style="font-size:13px">✅ Setuju instruktur: <b>${semua.filter(a=>a.statusInstruktur==='setuju').length}</b></p>
+    <p style="font-size:13px">⏳ Sedang diperiksa: <b>${semua.filter(a=>a.statusInstruktur==='sedang').length}</b></p>
+    <p style="font-size:13px">⚠️ Belum diperiksa: <b>${semua.filter(a=>a.statusInstruktur==='belum').length}</b></p>
+    <p style="font-size:13px">❌ Tidak setuju: <b>${semua.filter(a=>a.statusInstruktur==='tidak').length}</b></p>`;
+}
+
+function putuskan(id, status) {
+  const hasil = Absen.periksa(id, 'pembimbing', status);
+  if (!hasil.ok) { alert(hasil.pesan); return; }
+  if (hasil.absen.locked) alert('Absen ini langsung dikunci permanen karena perubahan status disetujui kedua pihak.');
+  renderPembimbing();
+  DB.catat('Pembimbing putuskan: ' + status, pem);
+}
+
+function ubahFilter(f, tombol) {
+  filterPeriksa = f;
+  tombol.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('btn-hijau'));
+  tombol.classList.add('btn-hijau');
+  renderPembimbing();
+}
+
+function bukaEdit(id) {
+  const a = Absen.cari(id);
+  if (!a || a.locked) { alert('Absen terkunci, tidak bisa diedit.'); return; }
+  document.getElementById('e_id').value = a.id;
+  document.getElementById('e_tanggal').value = a.tanggal;
+  document.getElementById('e_status').value = a.status;
+  document.getElementById('e_masuk').value = a.jamMasuk || '';
+  document.getElementById('e_pulang').value = a.jamPulang || '';
+  document.getElementById('e_keterangan').value = a.keterangan || '';
+  document.getElementById('modalEditAbsen').classList.add('aktif');
+}
+function tutupEdit() { document.getElementById('modalEditAbsen').classList.remove('aktif'); }
+
+function simpanEdit(e) {
+  e.preventDefault();
+  const hasil = Absen.editPembimbing(document.getElementById('e_id').value, {
+    tanggal: document.getElementById('e_tanggal').value,
+    status: document.getElementById('e_status').value,
+    jamMasuk: document.getElementById('e_masuk').value,
+    jamPulang: document.getElementById('e_pulang').value,
+    keterangan: document.getElementById('e_keterangan').value.trim()
+  });
+  if (!hasil.ok) { alert(hasil.pesan); return false; }
+  tutupEdit(); renderPembimbing();
+  return false;
+}
+
+document.querySelectorAll('#tabPem button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#tabPem button').forEach(b => b.classList.remove('aktif'));
+  btn.classList.add('aktif');
+  ['periksa','siswa','laporan'].forEach(t => document.getElementById('tab-'+t).classList.toggle('aktif', t===btn.dataset.tab));
+}));
+document.getElementById('modalEditAbsen').addEventListener('click', e => {
+  if (e.target.id === 'modalEditAbsen') tutupEdit();
+});
+</script>
+</body>
+</html>

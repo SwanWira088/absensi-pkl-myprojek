@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Instruktur — Absensi PKL</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="blob satu"></div><div class="blob dua"></div><div class="blob tiga"></div>
+<div id="headerTempat"></div>
+
+<main class="wrapper">
+  <h1 class="judul-halaman">Panel Instruktur</h1>
+  <p class="sub-judul">Setujui atau tolak kehadiran siswa PKL di tempat kamu.</p>
+
+  <div class="kaca kartu" style="margin-bottom:20px">
+    <h3>🏢 Data Instansi Saya</h3>
+    <div id="profilInstruktur"></div>
+  </div>
+
+  <div class="grid grid-4" id="statInstruktur" style="margin-bottom:20px"></div>
+
+  <div class="role-tab" style="max-width:400px" id="tabIns">
+    <button type="button" class="aktif" data-tab="setuju">✅ Persetujuan Murid</button>
+    <button type="button" data-tab="murid">👨‍🎓 Murid Saya</button>
+  </div>
+
+  <section id="tab-setuju" class="panel aktif" style="margin-top:20px">
+    <div class="kaca kartu">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+        <h3 style="margin:0">Daftar Absen untuk Diputuskan</h3>
+        <div class="baris-aksi">
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('semua',this)">Semua</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('belum',this)">Belum</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('sedang',this)">Sedang</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('setuju',this)">Setuju</button>
+          <button class="btn btn-kaca btn-kecil" onclick="ubahFilter('tidak',this)">Tidak Setuju</button>
+        </div>
+      </div>
+      <div class="tabel-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr>
+            <th>Murid</th><th>Tanggal</th><th>Status Absen</th><th>Keterangan</th>
+            <th>Pembimbing</th><th>Keputusan Saya</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="barisIns"></tbody>
+        </table>
+      </div>
+      <p style="font-size:11px;color:var(--teks-muda);margin-top:14px">
+        ℹ️ Instruktur hanya berhak menyetujui atau menolak. Edit data absen menjadi wewenang pembimbing.
+      </p>
+    </div>
+  </section>
+
+  <section id="tab-murid" class="panel" style="margin-top:20px">
+    <div class="kaca kartu">
+      <h3>👨‍🎓 Murid PKL di Instansi Saya</h3>
+      <div id="daftarMuridIns"></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/core.js"></script>
+<script>
+/* ============================================================
+   SCRIPT HALAMAN INSTRUKTUR
+   ============================================================ */
+const ins = Auth.harus('instruktur');
+let filterIns = 'semua';
+
+if (ins) {
+  document.getElementById('headerTempat').innerHTML = UI.header(ins, 'INSTRUKTUR');
+  document.getElementById('profilInstruktur').innerHTML = `
+    <div class="grid grid-2">
+      <div class="kaca kartu stat"><div class="angka" style="font-size:22px">${Util.aman(ins.nama)}</div><div class="label">Nama Instruktur</div></div>
+      <div class="kaca kartu stat pink"><div class="angka" style="font-size:20px">${Util.aman(ins.instansi||'Belum diatur admin')}</div><div class="label">Instansi / Tempat PKL</div></div>
+    </div>`;
+  renderInstruktur();
+}
+
+function renderInstruktur() {
+  const semua = DB.get('absens');
+  const belum = semua.filter(a => a.statusInstruktur === 'belum').length;
+  const setuju = semua.filter(a => a.statusInstruktur === 'setuju').length;
+  const tidak = semua.filter(a => a.statusInstruktur === 'tidak').length;
+
+  document.getElementById('statInstruktur').innerHTML = `
+    <div class="kaca kartu stat"><div class="angka">${semua.length}</div><div class="label">Total Absen</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${belum}</div><div class="label">Belum Diputuskan</div></div>
+    <div class="kaca kartu stat"><div class="angka">${setuju}</div><div class="label">Disetujui</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${tidak}</div><div class="label">Ditolak</div></div>`;
+
+  const daftar = semua.filter(a => filterIns === 'semua' || a.statusInstruktur === filterIns)
+    .slice().sort((x,y) => y.tanggal.localeCompare(x.tanggal));
+
+  document.getElementById('barisIns').innerHTML = daftar.length ? daftar.map(a => {
+    const u = User.cari(a.muridId);
+    return `<tr>
+      <td><b>${Util.aman(u?.nama||'Murid')}</b><br><small>${Util.aman(u?.kelas||'-')} ${Util.aman(u?.jurusan||'-')}</small></td>
+      <td>${Util.tanggalIndo(a.tanggal)}</td>
+      <td>${UI.statusBadge(a.status)}</td>
+      <td>${Util.aman(a.keterangan||'-')}${a.lampiran?' 📎':''}</td>
+      <td>${UI.statusBadge(a.statusPembimbing)}</td>
+      <td>${UI.statusBadge(a.statusInstruktur)}</td>
+      <td><div class="baris-aksi">
+        <button class="btn btn-hijau btn-kecil" onclick="putus('${a.id}','setuju')">✓ Setuju</button>
+        <button class="btn btn-pink btn-kecil" onclick="putus('${a.id}','tidak')">✗ Tidak Setuju</button>
+      </div></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7">${UI.kosong('✅','Tidak ada absen pada filter ini.')}</td></tr>`;
+
+  const muridDiTempat = User.semua('murid').filter(u =>
+    !ins.instansi || (u.tempatPkl || '').toLowerCase().includes(ins.instansi.toLowerCase())
+  );
+  document.getElementById('daftarMuridIns').innerHTML = muridDiTempat.length ? muridDiTempat.map(u => {
+    const r = Analisis.absenMurid(u.id);
+    return `<div class="kaca kartu" style="padding:16px;margin-bottom:12px;background:rgba(255,255,255,.6)">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <b>${Util.aman(u.nama)}</b><span class="badge-role">${Util.aman(u.kelas||'-')} ${Util.aman(u.jurusan||'-')}</span>
+      </div>
+      <p style="font-size:12px;margin-top:8px">
+        Total absen: <b>${r.total}</b> · Disetujui kamu: <b>${r.setujuInstruktur}</b> · Hadir: <b>${r.hadir}</b>
+      </p>
+      <div class="progress"><div style="width:${r.persenDisetujui}%"></div></div>
+    </div>`;
+  }).join('') : UI.kosong('👨‍🎓','Belum ada murid terdaftar di instansi ini. (Cocokkan nama Tempat PKL murid dengan Instansi akun instruktur.)');
+}
+
+function putus(id, status) {
+  const hasil = Absen.periksa(id, 'instruktur', status);
+  if (!hasil.ok) { alert(hasil.pesan); return; }
+  if (hasil.absen.locked) alert('Perubahan status murid disetujui kedua pihak — absen dikunci permanen.');
+  renderInstruktur();
+  DB.catat('Instruktur putuskan: ' + status, ins);
+}
+
+function ubahFilter(f, tombol) {
+  filterIns = f;
+  tombol.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('btn-hijau'));
+  tombol.classList.add('btn-hijau');
+  renderInstruktur();
+}
+
+document.querySelectorAll('#tabIns button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#tabIns button').forEach(b => b.classList.remove('aktif'));
+  btn.classList.add('aktif');
+  ['setuju','murid'].forEach(t => document.getElementById('tab-'+t).classList.toggle('aktif', t===btn.dataset.tab));
+}));
+</script>
+</body>
+</html>

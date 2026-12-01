@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Admin — Absensi PKL</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="blob satu"></div><div class="blob dua"></div><div class="blob tiga"></div>
+<div id="headerTempat"></div>
+
+<main class="wrapper">
+  <h1 class="judul-halaman">Dashboard Admin</h1>
+  <p class="sub-judul">Kelola seluruh akun dan lihat analisis hasil sistem PKL.</p>
+
+  <div class="grid grid-4" id="statTempat" style="margin-bottom:22px"></div>
+
+  <!-- TAB HALAMAN -->
+  <div class="role-tab" style="max-width:520px" id="tabAdmin">
+    <button type="button" class="aktif" data-tab="akun">👥 Kelola Akun</button>
+    <button type="button" data-tab="analisis">📊 Analisis</button>
+    <button type="button" data-tab="log">🕘 Aktivitas</button>
+  </div>
+
+  <!-- ===== TAB KELOLA AKUN ===== -->
+  <section id="tab-akun" class="panel aktif" style="margin-top:22px">
+    <div class="kaca kartu">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px">
+        <div>
+          <h3 style="margin:0">Daftar Akun Terdaftar</h3>
+          <p style="font-size:12px;margin-top:4px">Data akun siswa, pembimbing, instruktur, dan admin tersimpan di browser ini.</p>
+        </div>
+        <button class="btn btn-hijau" onclick="bukaForm()">＋ Tambah Akun</button>
+      </div>
+
+      <div class="role-tab" style="max-width:440px" id="filterRole">
+        <button type="button" class="aktif" data-filter="semua">Semua</button>
+        <button type="button" data-filter="murid">Murid</button>
+        <button type="button" data-filter="pembimbing">Pembimbing</button>
+        <button type="button" data-filter="instruktur">Instruktur</button>
+        <button type="button" data-filter="admin">Admin</button>
+      </div>
+
+      <div class="tabel-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr>
+            <th>Username</th><th>Nama</th><th>Role</th><th>Detail</th><th>Status</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="barisAkun"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB ANALISIS ===== -->
+  <section id="tab-analisis" class="panel" style="margin-top:22px">
+    <div class="grid grid-2">
+      <div class="kaca kartu">
+        <h3>📊 Distribusi Akun</h3>
+        <div id="grafikAkun"></div>
+      </div>
+      <div class="kaca kartu">
+        <h3>📈 Ringkasan Sistem</h3>
+        <div id="ringkasanSistem"></div>
+      </div>
+    </div>
+
+    <div class="kaca kartu" style="margin-top:20px">
+      <h3>👨‍🎓 Analisis Absen per Murid</h3>
+      <div class="tabel-wrap">
+        <table>
+          <thead><tr>
+            <th>Murid</th><th>Kelas</th><th>Total Absen</th><th>Hadir</th><th>Izin</th><th>Sakit</th>
+            <th>Disetujui</th><th>Persentase</th>
+          </tr></thead>
+          <tbody id="barisAnalisisMurid"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:20px">
+      <div class="kaca kartu">
+        <h3>🧑‍🏫 Akun Pembimbing</h3>
+        <div id="analisisPembimbing"></div>
+      </div>
+      <div class="kaca kartu">
+        <h3>🏢 Akun Instruktur</h3>
+        <div id="analisisInstruktur"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB LOG ===== -->
+  <section id="tab-log" class="panel" style="margin-top:22px">
+    <div class="kaca kartu">
+      <h3>🕘 Riwayat Aktivitas (100 terakhir)</h3>
+      <div id="daftarLog"></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL FORM AKUN -->
+<div class="modal-latar" id="modalAkun">
+  <div class="kaca-tebal modal">
+    <div class="modal-head">
+      <h3 id="judulForm">Tambah Akun</h3>
+      <button class="tutup" onclick="tutupForm()">×</button>
+    </div>
+    <div id="alertForm" class="alert"></div>
+
+    <form onsubmit="return simpanAkun(event)">
+      <input type="hidden" id="f_id">
+
+      <label>Role Akun</label>
+      <select id="f_role" onchange="ubahFieldRole()">
+        <option value="murid">Murid (Siswa PKL)</option>
+        <option value="pembimbing">Pembimbing</option>
+        <option value="instruktur">Instruktur</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <div class="grid grid-2">
+        <div><label>Username</label><input id="f_username" required></div>
+        <div><label>Password</label><input id="f_password" required></div>
+      </div>
+
+      <label>Nama Lengkap</label>
+      <input id="f_nama" required>
+
+      <!-- FIELD KHUSUS MURID -->
+      <div id="fieldMurid">
+        <div class="grid grid-2">
+          <div><label>Kelas</label><select id="f_kelas"></select></div>
+          <div><label>Jurusan</label><select id="f_jurusan"></select></div>
+        </div>
+        <label>Tempat PKL</label>
+        <input id="f_tempat" placeholder="misal: PT Contoh Sejahtera">
+        <div class="grid grid-2">
+          <div><label>Tanggal Mulai PKL</label><input type="date" id="f_mulai"></div>
+          <div><label>Tanggal Selesai PKL</label><input type="date" id="f_selesai"></div>
+        </div>
+        <p style="font-size:11px;color:var(--teks-muda);margin-top:10px">
+          💡 Kelas <b>12</b> = sedang pelaksanaan PKL (fitur absen penuh).<br>
+          Kelas <b>10 & 11</b> = tahap pendaftaran (hanya info tempat + permintaan PKL).
+        </p>
+      </div>
+
+      <!-- FIELD KHUSUS PEMBIMBING -->
+      <div id="fieldPembimbing" style="display:none">
+        <div class="grid grid-2">
+          <div>
+            <label>Wali Kelas</label>
+            <select id="f_waliKelas"></select>
+          </div>
+          <div>
+            <label>Jurusan Wali Kelas</label>
+            <select id="f_jurusanWali"></select>
+          </div>
+        </div>
+        <label>Mata Pelajaran / Tugas (bisa pilih lebih dari satu)</label>
+        <div id="f_mapel" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:rgba(255,255,255,.5);padding:14px;border-radius:14px"></div>
+        <p style="font-size:11px;color:var(--teks-muda);margin-top:8px">
+          Kosongkan wali kelas jika hanya guru mata pelajaran.
+        </p>
+      </div>
+
+      <!-- FIELD KHUSUS INSTRUKTUR -->
+      <div id="fieldInstruktur" style="display:none">
+        <label>Instansi / Tempat PKL</label>
+        <input id="f_instansi" placeholder="misal: PT Contoh Sejahtera">
+      </div>
+
+      <button type="submit" class="btn btn-hijau btn-blok" style="margin-top:22px">💾 Simpan Akun</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script>
+/* ============================================================
+   SCRIPT HALAMAN ADMIN
+   ============================================================ */
+const admin = Auth.harus('admin');
+if (admin) {
+  document.getElementById('headerTempat').innerHTML = UI.header(admin, 'PANEL ADMIN');
+  UI.isiSelect('f_kelas', OPSI.kelas, '12');
+  UI.isiSelect('f_jurusan', OPSI.jurusan, 'RPL');
+  UI.isiSelect('f_waliKelas', [{value:'',label:'— Bukan wali kelas —'}, ...OPSI.waliKelas], '');
+  UI.isiSelect('f_jurusanWali', OPSI.jurusan, 'RPL');
+  document.getElementById('f_mapel').innerHTML = OPSI.mapel.map(m =>
+    `<label style="margin:0;font-size:12px;font-weight:600;display:flex;gap:7px;align-items:center">
+       <input type="checkbox" class="cb-mapel" value="${Util.aman(m)}" style="width:auto"> ${Util.aman(m)}
+     </label>`).join('');
+  render();
+}
+
+let filterSekarang = 'semua';
+
+function render() {
+  const s = Analisis.global();
+  document.getElementById('statTempat').innerHTML = `
+    <div class="kaca kartu stat"><div class="angka">${s.murid}</div><div class="label">Total Akun Murid</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${s.muridAktif}</div><div class="label">Kelas 12 (PKL Jalan)</div></div>
+    <div class="kaca kartu stat"><div class="angka">${s.pembimbing + s.instruktur}</div><div class="label">Pembimbing + Instruktur</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${s.totalAbsen}</div><div class="label">Total Absen Masuk</div></div>`;
+
+  renderAkun();
+  renderAnalisis();
+  renderLog();
+}
+
+function detailAkun(u) {
+  if (u.role === 'murid') return `${Util.aman(u.kelas || '-')} · ${Util.aman(u.jurusan || '-')}<br><small>${Util.aman(u.tempatPkl || 'Tempat belum diisi')}</small>`;
+  if (u.role === 'pembimbing') return `Wali ${u.waliKelas || '—'} ${Util.aman(u.jurusanWali || '')}<br><small>${u.mapel?.length || 0} mapel</small>`;
+  if (u.role === 'instruktur') return `<small>${Util.aman(u.instansi || '-')}</small>`;
+  return '<small>Akses penuh sistem</small>';
+}
+
+function renderAkun() {
+  const users = User.semua().filter(u => filterSekarang === 'semua' || u.role === filterSekarang);
+  document.getElementById('barisAkun').innerHTML = users.length ? users.map(u => `
+    <tr>
+      <td><b>${Util.aman(u.username)}</b></td>
+      <td>${Util.aman(u.nama)}</td>
+      <td><span class="badge-role">${u.role}</span></td>
+      <td>${detailAkun(u)}</td>
+      <td>${UI.statusBadge(u.aktif ? 'disetujui' : 'ditolak')}</td>
+      <td>
+        <div class="baris-aksi">
+          <button class="btn btn-kaca btn-kecil" onclick="bukaForm('${u.id}')">✏️ Edit</button>
+          <button class="btn btn-hijau btn-kecil" onclick="masukSebagai('${u.id}')">👁 Lihat</button>
+          <button class="btn btn-pink btn-kecil" onclick="hapusAkun('${u.id}')">🗑 Hapus</button>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="6">${UI.kosong('📭','Belum ada akun pada filter ini.')}</td></tr>`;
+}
+
+function renderAnalisis() {
+  const s = Analisis.global();
+  const total = s.murid || 1;
+  const bar = (label, jumlah, warna) => `
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+        <span>${label}</span><span>${jumlah}</span>
+      </div>
+      <div class="progress"><div style="width:${Math.round(jumlah/total*100)}%;background:${warna}"></div></div>
+    </div>`;
+  document.getElementById('grafikAkun').innerHTML =
+    bar('Murid', s.murid, 'linear-gradient(90deg,#16a34a,#86efac)') +
+    bar('Pembimbing', s.pembimbing, 'linear-gradient(90deg,#047857,#6ee7b7)') +
+    bar('Instruktur', s.instruktur, 'linear-gradient(90deg,#f43f6e,#fda4af)') +
+    bar('Admin', s.admin, 'linear-gradient(90deg,#be123c,#fb7185)');
+
+  document.getElementById('ringkasanSistem').innerHTML = `
+    <div class="grid grid-2">
+      <div class="kaca kartu stat"><div class="angka">${s.totalAbsen}</div><div class="label">Absen</div></div>
+      <div class="kaca kartu stat pink"><div class="angka">${s.totalJurnal}</div><div class="label">Jurnal</div></div>
+      <div class="kaca kartu stat"><div class="angka">${s.muridDaftar}</div><div class="label">Kelas 10/11</div></div>
+      <div class="kaca kartu stat pink"><div class="angka">${s.totalRequest}</div><div class="label">Request PKL</div></div>
+    </div>`;
+
+  document.getElementById('barisAnalisisMurid').innerHTML = User.semua('murid').map(u => {
+    const a = Analisis.absenMurid(u.id);
+    return `<tr>
+      <td><b>${Util.aman(u.nama)}</b><br><small>${Util.aman(u.username)}</small></td>
+      <td>${Util.aman(u.kelas||'-')}</td><td>${a.total}</td><td>${a.hadir}</td><td>${a.izin}</td><td>${a.sakit}</td>
+      <td>${a.setujuPembimbing}/${a.setujuInstruktur}</td>
+      <td>${a.persenDisetujui}%<div class="progress"><div style="width:${a.persenDisetujui}%"></div></div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8">${UI.kosong('📊','Belum ada murid.')}</td></tr>`;
+
+  const pem = User.semua('pembimbing');
+  document.getElementById('analisisPembimbing').innerHTML = pem.length ? pem.map(p => {
+    const jumlah = DB.get('absens').filter(a => a.statusPembimbing === 'setuju' && a.statusPembimbing_oleh === p.nama).length;
+    return `<div class="kaca kartu" style="margin-bottom:10px;padding:14px">
+      <b>${Util.aman(p.nama)}</b> <span class="badge-role">${p.waliKelas ? 'Wali ' + p.waliKelas : 'Guru Mapel'}</span>
+      <p style="font-size:12px;margin-top:6px">Jurusan: ${Util.aman(p.jurusanWali||'-')} · Mapel: ${Util.aman((p.mapel||[]).join(', ')||'-')}</p>
+      <p style="font-size:12px;margin-top:4px">Absen disetujui: <b>${jumlah}</b></p>
+    </div>`;
+  }).join('') : UI.kosong('🧑‍🏫','Belum ada pembimbing.');
+
+  const ins = User.semua('instruktur');
+  document.getElementById('analisisInstruktur').innerHTML = ins.length ? ins.map(p => {
+    const jumlah = DB.get('absens').filter(a => a.statusInstruktur === 'setuju' && a.statusInstruktur_oleh === p.nama).length;
+    return `<div class="kaca kartu" style="margin-bottom:10px;padding:14px">
+      <b>${Util.aman(p.nama)}</b><p style="font-size:12px;margin-top:6px">Instansi: ${Util.aman(p.instansi||'-')}</p>
+      <p style="font-size:12px;margin-top:4px">Absen disetujui: <b>${jumlah}</b></p>
+    </div>`;
+  }).join('') : UI.kosong('🏢','Belum ada instruktur.');
+}
+
+function renderLog() {
+  const log = DB.get('log').slice(0, 100);
+  document.getElementById('daftarLog').innerHTML = log.length ? log.map(l =>
+    `<div style="padding:10px 0;border-bottom:1px solid rgba(22,163,74,.1);font-size:13px">
+      <b>${Util.aman(l.oleh)}</b> — ${Util.aman(l.aktivitas)}
+      <small style="display:block;color:var(--teks-muda)">${new Date(l.waktu).toLocaleString('id-ID')}</small>
+    </div>`).join('') : UI.kosong('🕘','Belum ada aktivitas.');
+}
+
+/* ---------- FORM AKUN ---------- */
+function ubahFieldRole() {
+  const r = document.getElementById('f_role').value;
+  document.getElementById('fieldMurid').style.display = r === 'murid' ? 'block' : 'none';
+  document.getElementById('fieldPembimbing').style.display = r === 'pembimbing' ? 'block' : 'none';
+  document.getElementById('fieldInstruktur').style.display = r === 'instruktur' ? 'block' : 'none';
+}
+
+function bukaForm(id) {
+  document.getElementById('alertForm').className = 'alert';
+  document.getElementById('judulForm').textContent = id ? 'Edit Akun' : 'Tambah Akun Baru';
+  document.getElementById('f_id').value = id || '';
+
+  if (id) {
+    const u = User.cari(id);
+    document.getElementById('f_role').value = u.role;
+    document.getElementById('f_username').value = u.username;
+    document.getElementById('f_password').value = u.password;
+    document.getElementById('f_nama').value = u.nama;
+    document.getElementById('f_kelas').value = u.kelas || '12';
+    document.getElementById('f_jurusan').value = u.jurusan || 'RPL';
+    document.getElementById('f_tempat').value = u.tempatPkl || '';
+    document.getElementById('f_mulai').value = u.mulai || '';
+    document.getElementById('f_selesai').value = u.selesai || '';
+    document.getElementById('f_waliKelas').value = u.waliKelas || '';
+    document.getElementById('f_jurusanWali').value = u.jurusanWali || 'RPL';
+    document.getElementById('f_instansi').value = u.instansi || '';
+    document.querySelectorAll('.cb-mapel').forEach(cb => cb.checked = (u.mapel||[]).includes(cb.value));
+  } else {
+    document.getElementById('f_role').value = 'murid';
+    ['f_username','f_password','f_nama','f_tempat','f_mulai','f_selesai','f_instansi'].forEach(x => document.getElementById(x).value = '');
+    document.getElementById('f_kelas').value = '12';
+    document.getElementById('f_waliKelas').value = '';
+    document.querySelectorAll('.cb-mapel').forEach(cb => cb.checked = false);
+  }
+  ubahFieldRole();
+  document.getElementById('modalAkun').classList.add('aktif');
+}
+
+function tutupForm() { document.getElementById('modalAkun').classList.remove('aktif'); }
+
+function simpanAkun(e) {
+  e.preventDefault();
+  const role = document.getElementById('f_role').value;
+  const data = {
+    role,
+    username: document.getElementById('f_username').value.trim(),
+    password: document.getElementById('f_password').value,
+    nama: document.getElementById('f_nama').value.trim()
+  };
+  if (role === 'murid') Object.assign(data, {
+    kelas: document.getElementById('f_kelas').value,
+    jurusan: document.getElementById('f_jurusan').value,
+    tempatPkl: document.getElementById('f_tempat').value.trim(),
+    mulai: document.getElementById('f_mulai').value,
+    selesai: document.getElementById('f_selesai').value
+  });
+  if (role === 'pembimbing') Object.assign(data, {
+    waliKelas: document.getElementById('f_waliKelas').value || null,
+    jurusanWali: document.getElementById('f_jurusanWali').value,
+    mapel: [...document.querySelectorAll('.cb-mapel:checked')].map(c => c.value)
+  });
+  if (role === 'instruktur') data.instansi = document.getElementById('f_instansi').value.trim();
+
+  const id = document.getElementById('f_id').value;
+  const hasil = id ? User.edit(id, data) : User.tambah(data);
+  if (!hasil.ok) { UI.notif('alertForm', hasil.pesan, false); return false; }
+  tutupForm();
+  render();
+  return false;
+}
+
+function hapusAkun(id) {
+  const u = User.cari(id);
+  if (!confirm('Yakin hapus akun "' + u.username + '"?\nData absen & jurnal milik akun ini tetap tersimpan.')) return;
+  const hasil = User.hapus(id);
+  if (!hasil.ok) alert(hasil.pesan);
+  render();
+}
+
+function masukSebagai(id) {
+  const u = User.cari(id);
+  if (!confirm('Ganti akun melihat sebagai "' + u.nama + '"?\nKamu bisa kembali ke panel admin lewat tombol di header.')) return;
+  const hasil = User.lihatSebagai(id);
+  if (!hasil.ok) { alert(hasil.pesan); return; }
+  location.href = u.role + '.html';
+}
+
+/* Tab & filter */
+document.querySelectorAll('#tabAdmin button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#tabAdmin button').forEach(b => b.classList.remove('aktif'));
+  btn.classList.add('aktif');
+  ['akun','analisis','log'].forEach(t => document.getElementById('tab-' + t).classList.toggle('aktif', t === btn.dataset.tab));
+}));
+document.querySelectorAll('#filterRole button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#filterRole button').forEach(b => b.classList.remove('aktif'));
+  btn.classList.add('aktif');
+  filterSekarang = btn.dataset.filter;
+  renderAkun();
+}));
+document.getElementById('modalAkun').addEventListener('click', e => {
+  if (e.target.id === 'modalAkun') tutupForm();
+});
+</script>
+</body>
+</html>

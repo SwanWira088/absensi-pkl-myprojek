@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Murid — Absensi PKL</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="blob satu"></div><div class="blob dua"></div><div class="blob tiga"></div>
+<div id="headerTempat"></div>
+
+<main class="wrapper">
+  <h1 class="judul-halaman" id="sapaan">Halo, Murid!</h1>
+  <p class="sub-judul" id="subSapaan"></p>
+
+  <!-- ========== MODE KELAS 10 / 11: INFO + REQUEST ========== -->
+  <section id="modeDaftar" class="panel">
+    <div class="kaca kartu" style="margin-bottom:20px">
+      <h3>🏢 Informasi Tempat PKL</h3>
+      <div id="infoTempat"></div>
+    </div>
+    <div class="kaca kartu">
+      <h3>📝 Ajukan Permintaan PKL</h3>
+      <p style="font-size:13px;margin-bottom:12px">Kelas 10 & 11 belum menjalankan PKL. Kamu bisa mengajukan tempat PKL lebih awal di sini.</p>
+      <div id="alertRequest" class="alert"></div>
+      <form onsubmit="return kirimRequest(event)">
+        <div class="grid grid-2">
+          <div><label>Nama Tempat / Perusahaan</label><input id="req_tempat" required placeholder="misal: PT Contoh Sejahtera"></div>
+          <div><label>Jurusan / Bidang</label><select id="req_jurusan"></select></div>
+        </div>
+        <label>Rencana Mulai PKL</label>
+        <input type="date" id="req_mulai">
+        <label>Catatan (opsional)</label>
+        <textarea id="req_catatan" placeholder="Contoh: ingin magang di bagian programming"></textarea>
+        <button class="btn btn-hijau" style="margin-top:16px">Kirim Permintaan →</button>
+      </form>
+      <h3 style="margin-top:24px">Daftar Permintaan Saya</h3>
+      <div id="daftarRequest"></div>
+    </div>
+  </section>
+
+  <!-- ========== MODE KELAS 12: PKL BERJALAN ========== -->
+  <section id="modePkl" class="panel">
+
+    <div class="grid grid-4" id="statMurid" style="margin-bottom:20px"></div>
+
+    <!-- LEGENDA 8 INDIKATOR -->
+    <div class="kaca kartu" style="margin-bottom:20px">
+      <h3>🚦 Indikator Status Absen</h3>
+      <div id="legendaStatus" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    </div>
+
+    <div class="grid grid-2">
+      <!-- FORM ABSEN -->
+      <div class="kaca kartu">
+        <h3 id="judulAbsen">📌 Kirim Absen Hari Ini</h3>
+        <p id="petunjukAbsen" style="font-size:12px;margin-bottom:8px"></p>
+        <div id="alertAbsen" class="alert"></div>
+
+        <form id="formAbsen" onsubmit="return kirimAbsen(event)">
+          <input type="hidden" id="abs_id_edit">
+          <div class="grid grid-2">
+            <div><label>Tanggal</label><input type="date" id="abs_tanggal" required></div>
+            <div><label>Status Kehadiran</label><select id="abs_status"></select></div>
+          </div>
+          <div class="grid grid-2">
+            <div><label>Jam Masuk</label><input type="time" id="abs_masuk"></div>
+            <div><label>Jam Pulang (batas edit)</label><input type="time" id="abs_pulang"></div>
+          </div>
+          <label>Keterangan</label>
+          <textarea id="abs_keterangan" placeholder="Contoh: Hadir tepat waktu / izin karena acara keluarga / sakit demam"></textarea>
+          <label>Lampiran Foto atau Video</label>
+          <input type="file" id="abs_file" accept="image/*,video/*">
+          <p style="font-size:11px;color:var(--teks-muda);margin-top:6px">
+            Maks. 1,5 MB (disarankan foto). File disimpan di browser perangkat ini.
+          </p>
+          <div id="pratinjauFile" style="margin-top:10px"></div>
+
+          <div class="baris-aksi" style="margin-top:20px">
+            <button type="submit" class="btn btn-hijau" id="tombolKirim">Kirim Absen ✓</button>
+            <button type="button" class="btn btn-kaca" onclick="batalkanEdit()" id="tombolBatal" style="display:none">Batal Edit</button>
+          </div>
+        </form>
+        <div class="keterangan-kunci" id="infoKunci" style="display:none"></div>
+      </div>
+
+      <!-- JURNAL -->
+      <div class="kaca kartu">
+        <h3>📖 Jurnal Kegiatan PKL</h3>
+        <p style="font-size:12px;margin-bottom:8px">Catat kegiatan penting selama PKL.</p>
+        <div id="alertJurnal" class="alert"></div>
+        <form onsubmit="return simpanJurnal(event)">
+          <input type="hidden" id="jur_id">
+          <label>Tanggal Kegiatan</label>
+          <input type="date" id="jur_tanggal" required>
+          <label>Judul Kegiatan</label>
+          <input id="jur_judul" required placeholder="misal: Membuat form login">
+          <label>Rincian Kegiatan</label>
+          <textarea id="jur_isi" placeholder="Apa yang kamu lakukan? Apa yang dipelajari?"></textarea>
+          <button class="btn btn-pink btn-blok" style="margin-top:16px" id="tombolJurnal">Simpan Jurnal ✚</button>
+        </form>
+        <h3 style="margin-top:22px">Riwayat Jurnal</h3>
+        <div id="daftarJurnal"></div>
+      </div>
+    </div>
+
+    <!-- RIWAYAT ABSEN -->
+    <div class="kaca kartu" style="margin-top:20px">
+      <h3>🗂 Riwayat Absen Saya</h3>
+      <div class="tabel-wrap">
+        <table>
+          <thead><tr>
+            <th>Tanggal</th><th>Status</th><th>Masuk</th><th>Pulang</th><th>Keterangan</th>
+            <th>Pembimbing</th><th>Instruktur</th><th>Aksi</th>
+          </tr></thead>
+          <tbody id="barisAbsen"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REKAP & ANALISIS -->
+    <div class="grid grid-3" style="margin-top:20px">
+      <div class="kaca kartu">
+        <h3>📊 Analisis Absen</h3>
+        <div id="analisisAbsen"></div>
+      </div>
+      <div class="kaca kartu">
+        <h3>📖 Rekap Jurnal</h3>
+        <div id="rekapJurnal"></div>
+      </div>
+      <div class="kaca kartu">
+        <h3>🧾 Rekap Kegiatan</h3>
+        <div id="rekapKegiatan"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL LIHAT DETAIL ABSEN -->
+<div class="modal-latar" id="modalDetail">
+  <div class="kaca-tebal modal">
+    <div class="modal-head"><h3>Detail Absen</h3><button class="tutup" onclick="tutupDetail()">×</button></div>
+    <div id="isiDetail"></div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script>
+/* ============================================================
+   SCRIPT HALAMAN MURID
+   ============================================================ */
+const murid = Auth.harus('murid');
+let fileLampiran = null;       // menyimpan base64 file yang dipilih
+let sedangEditJurnal = null;
+
+if (murid) {
+  document.getElementById('headerTempat').innerHTML = UI.header(murid, 'MURID PKL');
+  UI.isiSelect('abs_status', OPSI.statusAbsen, 'hadir');
+  UI.isiSelect('req_jurusan', OPSI.jurusan, murid.jurusan || 'RPL');
+  document.getElementById('sapaan').textContent = 'Halo, ' + (murid.nama || 'Murid') + '!';
+
+  // Bedakan kelas 12 vs 10/11
+  if (murid.kelas === '12') {
+    document.getElementById('modePkl').classList.add('aktif');
+    document.getElementById('subSapaan').textContent =
+      `Kelas ${murid.kelas} · ${murid.jurusan||'-'} · ${murid.tempatPkl||'Tempat PKL belum diisi'}`;
+    document.getElementById('abs_tanggal').value = Util.today();
+    document.getElementById('abs_masuk').value = Util.jam();
+    renderMurid();
+  } else {
+    document.getElementById('modeDaftar').classList.add('aktif');
+    document.getElementById('subSapaan').textContent =
+      `Kelas ${murid.kelas} · ${murid.jurusan||'-'} — Tahap pendaftaran PKL.`;
+    document.getElementById('infoTempat').innerHTML = `
+      <div class="grid grid-2">
+        <div class="kaca kartu stat"><div class="angka">${Util.aman(murid.kelas||'-')}</div><div class="label">Kelas</div></div>
+        <div class="kaca kartu stat pink"><div class="angka">${Util.aman(murid.jurusan||'-')}</div><div class="label">Jurusan</div></div>
+      </div>
+      <p style="font-size:13px;margin-top:14px">
+        <b>Tempat PKL yang direncanakan:</b><br>${Util.aman(murid.tempatPkl || 'Belum ditentukan admin.')}
+      </p>
+      <p style="font-size:13px;margin-top:8px">
+        <b>Rencana pelaksanaan:</b><br>
+        ${murid.mulai ? Util.tanggalIndo(murid.mulai) : '-'} s.d. ${murid.selesai ? Util.tanggalIndo(murid.selesai) : '-'}
+      </p>
+      <div class="keterangan-kunci">
+        Fitur absen, edit absen, dan jurnal hanya aktif untuk kelas 12 yang sedang melaksanakan PKL.
+      </div>`;
+    renderRequest();
+  }
+}
+
+/* ---------- LEGENDA STATUS ---------- */
+function renderLegenda() {
+  const daftar = [
+    ['belum','Belum diperiksa pembimbing'], ['belum','Belum diperiksa instruktur'],
+    ['sedang','Sedang diperiksa pembimbing'], ['sedang','Sedang diperiksa instruktur'],
+    ['setuju','Setuju pembimbing'], ['setuju','Setuju instruktur'],
+    ['tidak','Tidak setuju pembimbing'], ['tidak','Tidak setuju instruktur']
+  ];
+  document.getElementById('legendaStatus').innerHTML = daftar.map(([s,t]) =>
+    `<span style="font-size:11px">${UI.statusBadge(s)} ${t}</span>`).join('');
+}
+
+/* ---------- RENDER UTAMA KELAS 12 ---------- */
+function renderMurid() {
+  renderLegenda();
+  const a = Analisis.absenMurid(murid.id);
+  document.getElementById('statMurid').innerHTML = `
+    <div class="kaca kartu stat"><div class="angka">${a.total}</div><div class="label">Total Absen</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${a.hadir}</div><div class="label">Hadir</div></div>
+    <div class="kaca kartu stat"><div class="angka">${a.setujuPembimbing + a.setujuInstruktur}</div><div class="label">Total Persetujuan</div></div>
+    <div class="kaca kartu stat pink"><div class="angka">${a.persenDisetujui}%</div><div class="label">Disetujui Pembimbing</div></div>`;
+
+  const semua = Absen.milik(murid.id);
+  document.getElementById('barisAbsen').innerHTML = semua.length ? semua
+    .slice().sort((x,y) => y.tanggal.localeCompare(x.tanggal)).map(ab => `
+    <tr>
+      <td><b>${Util.tanggalIndo(ab.tanggal)}</b></td>
+      <td>${UI.statusBadge(ab.status)}</td>
+      <td>${Util.aman(ab.jamMasuk||'-')}</td>
+      <td>${Util.aman(ab.jamPulang||'-')}</td>
+      <td>${Util.aman(ab.keterangan||'-')}${ab.lampiran ? ' 📎' : ''}</td>
+      <td>${UI.statusBadge(ab.statusPembimbing)}</td>
+      <td>${UI.statusBadge(ab.statusInstruktur)}</td>
+      <td><div class="baris-aksi">
+        <button class="btn btn-kaca btn-kecil" onclick="lihatDetail('${ab.id}')">🔍 Detail</button>
+        ${Absen.bisaEdit(ab) ? `<button class="btn btn-hijau btn-kecil" onclick="mulaiEdit('${ab.id}')">✏️ Edit</button>` : ''}
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="8">${UI.kosong('📭','Belum ada absen. Isi form di atas untuk mulai absen.')}</td></tr>`;
+
+  renderJurnal();
+  renderRekap(a);
+}
+
+/* ---------- KIRIM / EDIT ABSEN ---------- */
+document.getElementById('abs_file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  document.getElementById('pratinjauFile').innerHTML = '';
+  if (!f) { fileLampiran = null; return; }
+  if (f.size > 1.5 * 1024 * 1024) {
+    UI.notif('alertAbsen', 'Ukuran file terlalu besar (maks. 1,5 MB).', false);
+    e.target.value = ''; fileLampiran = null; return;
+  }
+  const pembaca = new FileReader();
+  pembaca.onload = () => {
+    fileLampiran = pembaca.result;
+    document.getElementById('pratinjauFile').innerHTML = f.type.startsWith('image/')
+      ? `<img src="${pembaca.result}" style="max-width:140px;border-radius:12px;border:2px solid white"> <small style="font-size:11px">${Util.aman(f.name)}</small>`
+      : `🎬 <small style="font-size:11px">${Util.aman(f.name)} (video siap dikirim)</small>`;
+  };
+  pembaca.readAsDataURL(f);
+});
+
+function kirimAbsen(e) {
+  e.preventDefault();
+  const id = document.getElementById('abs_id_edit').value;
+  const data = {
+    tanggal: document.getElementById('abs_tanggal').value,
+    status: document.getElementById('abs_status').value,
+    jamMasuk: document.getElementById('abs_masuk').value,
+    jamPulang: document.getElementById('abs_pulang').value,
+    keterangan: document.getElementById('abs_keterangan').value.trim(),
+    lampiran: fileLampiran
+  };
+  if (data.status !== 'hadir' && !data.keterangan) {
+    UI.notif('alertAbsen', 'Keterangan wajib diisi untuk izin dan sakit.', false); return false;
+  }
+  // Untuk edit, pertahankan lampiran lama jika tidak memilih file baru
+  if (id && !fileLampiran) {
+    const lama = Absen.cari(id);
+    if (lama) data.lampiran = lama.lampiran;
+  }
+
+  const hasil = Absen.kirim(data, murid.id);
+  if (!hasil.ok) { UI.notif('alertAbsen', hasil.pesan, false); return false; }
+
+  UI.notif('alertAbsen', hasil.pesan, true);
+  batalkanEdit();
+  renderMurid();
+  return false;
+}
+
+function mulaiEdit(id) {
+  const a = Absen.cari(id);
+  if (!Absen.bisaEdit(a)) {
+    UI.notif('alertAbsen', Absen.alasanKunci(a), false);
+    renderMurid(); return;
+  }
+  document.getElementById('abs_id_edit').value = a.id;
+  document.getElementById('abs_tanggal').value = a.tanggal;
+  document.getElementById('abs_status').value = a.status;
+  document.getElementById('abs_masuk').value = a.jamMasuk || '';
+  document.getElementById('abs_pulang').value = a.jamPulang || '';
+  document.getElementById('abs_keterangan').value = a.keterangan || '';
+  fileLampiran = a.lampiran || null;
+  document.getElementById('pratinjauFile').innerHTML = a.lampiran
+    ? (a.lampiran.startsWith('data:image') ? `<img src="${a.lampiran}" style="max-width:140px;border-radius:12px">` : '🎬 Lampiran video tersimpan')
+    : '';
+  document.getElementById('judulAbsen').textContent = '✏️ Edit Absen ' + Util.tanggalIndo(a.tanggal);
+  document.getElementById('tombolKirim').textContent = 'Simpan Perubahan ✓';
+  document.getElementById('tombolBatal').style.display = 'inline-flex';
+  document.getElementById('infoKunci').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function batalkanEdit() {
+  document.getElementById('abs_id_edit').value = '';
+  document.getElementById('formAbsen').reset();
+  document.getElementById('abs_tanggal').value = Util.today();
+  document.getElementById('abs_masuk').value = Util.jam();
+  document.getElementById('abs_status').value = 'hadir';
+  document.getElementById('pratinjauFile').innerHTML = '';
+  fileLampiran = null;
+  document.getElementById('judulAbsen').textContent = '📌 Kirim Absen Hari Ini';
+  document.getElementById('tombolKirim').textContent = 'Kirim Absen ✓';
+  document.getElementById('tombolBatal').style.display = 'none';
+}
+
+function lihatDetail(id) {
+  const a = Absen.cari(id);
+  if (!a) return;
+  const bisa = Absen.bisaEdit(a);
+  document.getElementById('isiDetail').innerHTML = `
+    <div style="font-size:13px;line-height:1.9">
+      <p><b>Tanggal:</b> ${Util.tanggalIndo(a.tanggal)}</p>
+      <p><b>Status:</b> ${UI.statusBadge(a.status)}</p>
+      <p><b>Jam masuk:</b> ${Util.aman(a.jamMasuk||'-')} · <b>Jam pulang:</b> ${Util.aman(a.jamPulang||'-')}</p>
+      <p><b>Keterangan:</b> ${Util.aman(a.keterangan||'-')}</p>
+      <p><b>Pembimbing:</b> ${UI.statusBadge(a.statusPembimbing)} ${a.statusPembimbing_oleh ? 'oleh '+Util.aman(a.statusPembimbing_oleh) : ''}</p>
+      <p><b>Instruktur:</b> ${UI.statusBadge(a.statusInstruktur)} ${a.statusInstruktur_oleh ? 'oleh '+Util.aman(a.statusInstruktur_oleh) : ''}</p>
+      <p><b>Dapat diedit:</b> ${bisa ? '✅ Ya, sebelum batas jam pulang' : '🔒 Tidak — ' + Util.aman(Absen.alasanKunci(a))}</p>
+      ${a.diubahDariHadir ? '<p style="color:var(--pink-gelap)">↻ Status diubah dari <b>hadir</b> menjadi <b>'+Util.aman(a.status)+'</b>.</p>' : ''}
+      ${a.lampiran ? (a.lampiran.startsWith('data:image')
+        ? `<p><b>Lampiran:</b><br><img src="${a.lampiran}" style="max-width:100%;border-radius:12px;margin-top:8px"></p>`
+        : `<p><a class="link-pink" href="${a.lampiran}" download="lampiran-${a.tanggal}">⬇ Unduh lampiran video</a></p>`) : ''}
+    </div>`;
+  document.getElementById('modalDetail').classList.add('aktif');
+}
+function tutupDetail() { document.getElementById('modalDetail').classList.remove('aktif'); }
+document.getElementById('modalDetail').addEventListener('click', e => {
+  if (e.target.id === 'modalDetail') tutupDetail();
+});
+
+/* ---------- JURNAL ---------- */
+function simpanJurnal(e) {
+  e.preventDefault();
+  const data = {
+    tanggal: document.getElementById('jur_tanggal').value,
+    judul: document.getElementById('jur_judul').value.trim(),
+    isi: document.getElementById('jur_isi').value.trim()
+  };
+  const hasil = Jurnal.simpan(data, murid.id, sedangEditJurnal);
+  if (!hasil.ok) { UI.notif('alertJurnal', hasil.pesan, false); return false; }
+  UI.notif('alertJurnal', hasil.pesan, true);
+  sedangEditJurnal = null;
+  document.getElementById('jur_id').value = '';
+  document.getElementById('jur_judul').value = '';
+  document.getElementById('jur_isi').value = '';
+  document.getElementById('tombolJurnal').textContent = 'Simpan Jurnal ✚';
+  renderMurid();
+  return false;
+}
+
+function editJurnal(id) {
+  const j = Jurnal.cari(id);
+  sedangEditJurnal = id;
+  document.getElementById('jur_id').value = id;
+  document.getElementById('jur_tanggal').value = j.tanggal;
+  document.getElementById('jur_judul').value = j.judul;
+  document.getElementById('jur_isi').value = j.isi;
+  document.getElementById('tombolJurnal').textContent = 'Simpan Perubahan ✓';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function hapusJurnal(id) {
+  if (!confirm('Hapus jurnal ini?')) return;
+  Jurnal.hapus(id); renderMurid();
+}
+
+function renderJurnal() {
+  const semua = Jurnal.milik(murid.id).slice().sort((a,b) => b.tanggal.localeCompare(a.tanggal));
+  document.getElementById('daftarJurnal').innerHTML = semua.length ? semua.slice(0, 12).map(j => `
+    <div class="kaca kartu" style="padding:14px;margin-bottom:10px;background:rgba(255,255,255,.55)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <b style="font-size:13px">${Util.aman(j.judul)}</b>
+        <small style="color:var(--teks-muda)">${Util.tanggalIndo(j.tanggal)}</small>
+      </div>
+      <p style="font-size:12px;margin-top:6px">${Util.aman(j.isi||'-')}</p>
+      <div class="baris-aksi" style="margin-top:8px">
+        <button class="btn btn-kaca btn-kecil" onclick="editJurnal('${j.id}')">✏️ Edit</button>
+        <button class="btn btn-pink btn-kecil" onclick="hapusJurnal('${j.id}')">🗑 Hapus</button>
+      </div>
+    </div>`).join('') : UI.kosong('📖','Belum ada jurnal. Mulai catat kegiatanmu.');
+}
+
+/* ---------- REKAP & ANALISIS ---------- */
+function renderRekap(a) {
+  const bar = (label, val, maks, warna) => `
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700">
+        <span>${label}</span><span>${val}</span></div>
+      <div class="progress"><div style="width:${maks ? Math.round(val/maks*100) : 0}%;background:${warna}"></div></div>
+    </div>`;
+  document.getElementById('analisisAbsen').innerHTML =
+    bar('Hadir', a.hadir, a.total, 'linear-gradient(90deg,#16a34a,#86efac)') +
+    bar('Izin', a.izin, a.total, 'linear-gradient(90deg,#f59e0b,#fde68a)') +
+    bar('Sakit', a.sakit, a.total, 'linear-gradient(90deg,#f43f6e,#fda4af)') +
+    `<p style="font-size:12px;margin-top:12px">✅ Disetujui pembimbing: <b>${a.setujuPembimbing}</b><br>
+      ✅ Disetujui instruktur: <b>${a.setujuInstruktur}</b><br>
+      ⏳ Sedang diperiksa: <b>${a.sedangDiperiksa}</b><br>
+      ⚠️ Belum diperiksa: <b>${a.belumDiperiksa}</b><br>
+      ❌ Tidak disetujui: <b>${a.tidakSetuju}</b></p>`;
+
+  const j = Jurnal.milik(murid.id);
+  document.getElementById('rekapJurnal').innerHTML = `
+    <div class="grid grid-2">
+      <div class="kaca kartu stat"><div class="angka">${j.length}</div><div class="label">Total Jurnal</div></div>
+      <div class="kaca kartu stat pink"><div class="angka">${j.filter(x => x.isi && x.isi.length > 50).length}</div><div class="label">Jurnal Detail</div></div>
+    </div>
+    <p style="font-size:12px;margin-top:12px">Jurnal terakhir: <b>${j.length ? Util.aman(j.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal))[0].judul) : '-'}</b></p>`;
+
+  const abs = Absen.milik(murid.id);
+  const denganFoto = abs.filter(x => x.lampiran).length;
+  document.getElementById('rekapKegiatan').innerHTML = `
+    <div class="grid grid-2">
+      <div class="kaca kartu stat"><div class="angka">${abs.length + j.length}</div><div class="label">Total Catatan</div></div>
+      <div class="kaca kartu stat pink"><div class="angka">${denganFoto}</div><div class="label">Absen Berbukti</div></div>
+    </div>
+    <p style="font-size:12px;margin-top:12px">Periode PKL:<br>
+      <b>${murid.mulai ? Util.tanggalIndo(murid.mulai) : '-'}</b> s.d. <b>${murid.selesai ? Util.tanggalIndo(murid.selesai) : '-'}</b></p>
+    <p style="font-size:12px;margin-top:8px">Tempat: <b>${Util.aman(murid.tempatPkl||'-')}</b></p>`;
+}
+
+/* ---------- REQUEST PKL (KELAS 10 & 11) ---------- */
+function kirimRequest(e) {
+  e.preventDefault();
+  const data = {
+    tempat: document.getElementById('req_tempat').value.trim(),
+    jurusan: document.getElementById('req_jurusan').value,
+    mulai: document.getElementById('req_mulai').value,
+    catatan: document.getElementById('req_catatan').value.trim()
+  };
+  const hasil = Request.kirim(data, murid.id);
+  UI.notif('alertRequest', hasil.pesan, hasil.ok);
+  if (hasil.ok) { e.target.reset(); renderRequest(); }
+  return false;
+}
+
+function renderRequest() {
+  const semua = Request.milik(murid.id);
+  document.getElementById('daftarRequest').innerHTML = semua.length ? semua.map(r => `
+    <div class="kaca kartu" style="padding:14px;margin-bottom:10px;background:rgba(255,255,255,.55)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <b style="font-size:13px">${Util.aman(r.tempat)}</b> ${UI.statusBadge(r.status)}
+      </div>
+      <p style="font-size:12px;margin-top:6px">${Util.aman(r.jurusan)} · Mulai ${r.mulai ? Util.tanggalIndo(r.mulai) : '-'}</p>
+      <p style="font-size:12px">${Util.aman(r.catatan||'-')}</p>
+    </div>`).join('') : UI.kosong('📝','Belum ada permintaan PKL.');
+}
+</script>
+</body>
+</html>
